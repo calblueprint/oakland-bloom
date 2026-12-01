@@ -87,6 +87,11 @@ const COLORS = {
   badgePendingText: "#7042B5",
   tabDivider: "#E0E0E0",
   avatarInitials: "#999999",
+
+  // usage statistics charts (free hours, paid hours, empty bar)
+  chartFree: "#9CC5A6",
+  chartPaid: "#E3675C",
+  chartTrack: "#DCDCDC",
 };
 
 export default COLORS;
