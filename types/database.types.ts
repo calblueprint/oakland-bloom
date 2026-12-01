@@ -434,6 +434,7 @@ export type Database = {
           email: string;
           is_admin: boolean;
           is_approved: boolean;
+          monthly_free_hours: number;
           name: string;
           phone: string;
           userid: string;
@@ -443,6 +444,7 @@ export type Database = {
           email: string;
           is_admin?: boolean;
           is_approved?: boolean;
+          monthly_free_hours?: number;
           name: string;
           phone: string;
           userid: string;
@@ -451,6 +453,7 @@ export type Database = {
           email?: string;
           is_admin?: boolean;
           is_approved?: boolean;
+          monthly_free_hours?: number;
           name?: string;
           phone?: string;
           userid?: string;
@@ -961,6 +964,47 @@ export type Database = {
           amenity: string;
           end_time: string;
           start_time: string;
+        }[];
+      };
+      get_chef_sessions: {
+        Args: { p_chef: string; p_from: string; p_to: string };
+        Returns: {
+          amenities: string[];
+          approval_status: string;
+          end_time: string;
+          id: string;
+          num_people: number;
+          start_time: string;
+          title: string;
+        }[];
+      };
+      get_monthly_usage: {
+        Args: { p_from: string; p_to: string };
+        Returns: {
+          chefs_used: number;
+          free_hours: number;
+          month: string;
+          rental_hours: number;
+          total_hours: number;
+        }[];
+      };
+      get_monthly_usage_by_chef: {
+        Args: { p_from: string; p_to: string };
+        Returns: {
+          chef_id: string;
+          chef_name: string;
+          free_hours: number;
+          month: string;
+          rental_hours: number;
+          sessions: number;
+          total_hours: number;
+        }[];
+      };
+      get_usage_by_amenity: {
+        Args: { p_chef?: string; p_from: string; p_to: string };
+        Returns: {
+          amenity: string;
+          hours: number;
         }[];
       };
       ingest_inbound: { Args: { batch: Json }; Returns: undefined };
