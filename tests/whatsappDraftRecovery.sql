@@ -10,7 +10,6 @@ declare
     initial_request_id uuid:=gen_random_uuid();
     closed_request_id uuid:=gen_random_uuid();
     failed_request_id uuid:=gen_random_uuid();
-    removed_booking_id uuid:=gen_random_uuid();
     original_body text;
     alert_id uuid;
     claim jsonb;
@@ -82,26 +81,25 @@ begin
     assert exists(select 1 from public.wa_notifications n where n.catering_id=failed_request_id
         and n.kind='catering_update' and n.status='failed' and n.blocked_reason='initial_alert_unsent');
 
-    -- The worker can safely abandon after a lost prepare response, but the
-    -- original deletion snapshot must survive to render the next attempt.
-    insert into public.booking_event(id,amenity,"user",start_time,end_time,num_people,has_conflicts,approval_status)
-        values(removed_booking_id,'oven',chef_id,'2041-04-16T10:00:00Z','2041-04-16T11:00:00Z',2,'{}','pending');
-    delete from public.booking_event where id=removed_booking_id;
+    -- The worker can safely abandon after a lost prepare response. A retry
+    -- must use the original catering text and the current request facts.
+    update public.whatsapp_catering r set location='Synthetic new venue' where r.catering_id=initial_request_id;
     claim:=public.claim_wa_notification_for_agent(target_phone,first_worker);
     alert_id:=(claim->>'id')::uuid;
     original_body:=claim->>'body';
-    assert claim#>>'{facts,status}'='removed' and claim#>>'{facts,title}' is not null;
-    assert public.prepare_wa_agent_notice(alert_id,first_worker,'Your booking was removed.',target_phone);
+    assert claim#>>'{facts,notificationKind}'='catering_update' and claim#>>'{facts,location}'='Synthetic new venue';
+    assert public.prepare_wa_agent_notice(alert_id,first_worker,'Your catering venue changed.',target_phone);
     perform public.abandon_wa_agent_notice(alert_id,second_worker);
     assert (select status='unknown' from public.wa_notifications where id=alert_id);
     perform public.abandon_wa_agent_notice(alert_id,first_worker);
     assert (select status='pending' and body=original_body and draft_source_body is null
         from public.wa_notifications where id=alert_id);
     claim:=public.claim_wa_notification_for_agent(target_phone,second_worker);
-    assert (claim->>'id')::uuid=alert_id and claim#>>'{facts,title}' is not null;
+    assert (claim->>'id')::uuid=alert_id and claim->>'body'=original_body
+        and claim#>>'{facts,location}'='Synthetic new venue';
     perform public.abandon_wa_agent_notice(alert_id,first_worker);
-    assert public.prepare_wa_agent_notice(alert_id,second_worker,'Your booking was removed.',target_phone);
-    perform public.finish_wa_notification(alert_id,second_worker,'meta:draft-check-removed');
+    assert public.prepare_wa_agent_notice(alert_id,second_worker,'Your catering venue changed.',target_phone);
+    perform public.finish_wa_notification(alert_id,second_worker,'meta:draft-check-venue');
     assert (select status='sent' and draft_source_body is null from public.wa_notifications where id=alert_id);
 end;
 $$;

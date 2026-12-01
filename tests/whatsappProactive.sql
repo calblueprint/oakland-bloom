@@ -88,98 +88,39 @@ begin
 end;
 $$;
 
--- Booking status/detail changes are scoped to the current owner and coalesce.
+-- The calendar can change without producing a WhatsApp notice or waking the worker.
 do $$
 #variable_conflict use_variable
-declare chef uuid:=pg_temp.proactive_chef('15557710002'); other uuid:=pg_temp.proactive_chef('15557710003');
-    booking uuid; claimed jsonb; worker uuid:=gen_random_uuid();
+declare chef uuid:=pg_temp.proactive_chef('15557710002');
+    other uuid:=pg_temp.proactive_chef('15557710003'); booking uuid;
+    archived uuid:=gen_random_uuid(); worker uuid:=gen_random_uuid(); wake_count bigint;
 begin
+    perform public.configure_wa_database_webhook('https://webhook-tests.oaklandbloom.org/api/whatsapp/database-events',repeat('a',32));
+    perform set_config('oakland_bloom.wa_wake_queued','off',true);
+    select count(*) into wake_count from net.http_request_queue;
     booking:=pg_temp.proactive_booking(chef);
     update public.booking_event set approval_status='approved',num_people=3 where id=booking;
-    assert (select count(*)=1 from public.wa_notifications n where n.booking_id=booking),'booking edits coalesce';
-    assert public.claim_wa_notification('15557710003',worker) is null,'other chef cannot receive owner update';
-    update public.booking_event set has_conflicts=array[gen_random_uuid()] where id=booking;
-    update public.wa_conversations set human_takeover=true where chef_id=chef;
-    assert public.claim_wa_notification('15557710002',worker) is null,'automated booking update pauses during takeover';
-    update public.wa_conversations set human_takeover=false where chef_id=chef;
-    claimed:=public.claim_wa_notification('15557710002',worker);
-    assert claimed->>'phone'='15557710002' and claimed->>'body' like '%Status: approved%'
-        and claimed->>'body' like '%People: 3%' and claimed->>'body' like '%2040-12-01 02:00%Oakland time%',
-        'owner receives current facts in Oakland time';
-    perform public.finish_wa_notification((claimed->>'id')::uuid,worker,'meta:proactive-booking-approved');
-    update public.booking_event set has_conflicts='{}' where id=booking;
-    assert (select count(*)=1 from public.wa_notifications n where n.booking_id=booking),'internal conflict changes do not notify';
+    update public.booking_event set approval_status='denied',has_conflicts=array[gen_random_uuid()] where id=booking;
     update public.booking_event set "user"=other where id=booking;
-    assert public.claim_wa_notification('15557710002',worker) is null,'former owner sees no new booking facts';
-    claimed:=public.claim_wa_notification('15557710003',worker);
-    assert claimed->>'phone'='15557710003','new owner gets own reservation';
-end;
-$$;
-
--- New generic updates cannot use a catering-assignment template outside 24 hours.
-do $$
-#variable_conflict use_variable
-declare chef uuid:=pg_temp.proactive_chef('15557710004'); booking uuid; worker uuid:=gen_random_uuid(); claimed jsonb;
-begin
-    booking:=pg_temp.proactive_booking(chef,1);
-    update public.wa_messages set sent_at=now()-interval '25 hours' where chef_id=chef;
-    assert public.claim_wa_notification('15557710004',worker,'catering_request','en_US') is null,
-        'generic booking update never misuses catering template';
-    assert (select n.status='blocked' and n.blocked_reason='template_required'
-        from public.wa_notifications n where n.booking_id=booking),'closed-window block is visible';
-    update public.wa_messages set sent_at=now() where chef_id=chef;
-    claimed:=public.claim_wa_notification('15557710004',worker);
-    assert claimed->>'kind'='text','chef reopening service window releases current update';
-end;
-$$;
-
--- Consent is required when enqueuing and rechecked before delivery.
-do $$
-#variable_conflict use_variable
-declare chef uuid:=pg_temp.proactive_chef('15557710005',false); booking uuid;
-begin
-    booking:=pg_temp.proactive_booking(chef,2);
-    assert not exists(select 1 from public.wa_notifications n where n.booking_id=booking),'no unsolicited booking updates';
-    update public.chefs set opted_in_at=now(),opt_in_method='web' where id=chef;
-    update public.booking_event set num_people=4 where id=booking;
-    update public.chefs set opted_out_at=now() where id=chef;
-    assert public.claim_wa_notification('15557710005',gen_random_uuid()) is null,'later opt-out prevents queued update';
-end;
-$$;
-
--- A reassignment while queued invalidates the old owner's delivery.
-do $$
-#variable_conflict use_variable
-declare chef uuid:=pg_temp.proactive_chef('15557710006'); other uuid:=pg_temp.proactive_chef('15557710007'); booking uuid;
-begin
-    booking:=pg_temp.proactive_booking(chef,3);
-    update public.booking_event set "user"=other where id=booking;
-    assert public.claim_wa_notification('15557710006',gen_random_uuid()) is null,'queued former-owner update rejected';
-    assert (select n.status='failed' and n.blocked_reason='booking_unavailable' from public.wa_notifications n
-        where n.booking_id=booking and n.chef_id=chef),'ownership failure recorded';
-end;
-$$;
-
--- Removal notices survive deletion but never reveal a replacement owner's booking.
-do $$
-#variable_conflict use_variable
-declare chef uuid:=pg_temp.proactive_chef('15557710008'); other uuid:=pg_temp.proactive_chef('15557710009');
-    booking uuid; replacement uuid; expired uuid; claimed jsonb; worker uuid:=gen_random_uuid();
-begin
-    booking:=pg_temp.proactive_booking(chef,4);
     delete from public.booking_event where id=booking;
-    claimed:=public.claim_wa_notification('15557710008',worker);
-    assert claimed->>'body' like '%was removed.%','original owner receives removal notice';
-    perform public.finish_wa_notification((claimed->>'id')::uuid,worker,'meta:proactive-booking-deleted');
-    expired:=pg_temp.proactive_booking(chef,10);
-    delete from public.booking_event where id=expired;
-    update public.wa_notifications set booking_end_at=now()-interval '1 day' where booking_id=expired;
-    assert public.claim_wa_notification('15557710008',worker) is null,'expired removal notice is not revived by a later chat';
-    replacement:=pg_temp.proactive_booking(chef,5);
-    delete from public.booking_event where id=replacement;
-    insert into public.booking_event(id,amenity,"user",start_time,end_time,num_people,has_conflicts,approval_status)
-        values(replacement,'oven',other,'2040-12-10 10:00Z','2040-12-10 11:00Z',2,'{}','pending');
-    assert public.claim_wa_notification('15557710008',worker) is null,'reused booking ID cannot leak new owner facts';
+    assert not exists(select 1 from public.wa_notifications n where n.booking_id=booking),
+        'creating, editing, deciding, reassigning, and removing reservations queues nothing';
+    assert (select count(*)=wake_count from net.http_request_queue),'reservations do not wake the worker';
+    perform public.configure_wa_database_webhook(null,null);
+
+    -- A stale worker can report the outcome of a send it already started, but
+    -- any attempt to put that notice back on the queue must be retired.
+    insert into public.wa_notifications(id,chef_id,kind,booking_id,booking_owner,booking_end_at,
+        body,status,send_owner,send_started_at,draft_source_body)
+    values(archived,chef,'booking_update',booking,chef,now()+interval '1 day',
+        'Prepared booking notice','unknown',worker,now(),'Original booking notice');
+    assert (select status='unknown' and send_owner=worker from public.wa_notifications where id=archived),
+        'an ambiguous in-flight send retains its owner';
+    perform public.abandon_wa_agent_notice(archived,worker);
+    assert (select status='failed' and blocked_reason='booking_alerts_disabled'
+        and body='Original booking notice' and send_owner is null and draft_source_body is null
+        from public.wa_notifications where id=archived),'a known unsent booking retry is retired';
+    assert public.claim_wa_notification('15557710002',worker) is null,'retired notices cannot send';
 end;
 $$;
 
@@ -187,7 +128,7 @@ $$;
 do $$
 #variable_conflict use_variable
 declare chef uuid:=pg_temp.proactive_chef('15557710010'); other uuid:=pg_temp.proactive_chef('15557710011');
-    request uuid:=gen_random_uuid(); stale_request uuid:=gen_random_uuid(); booking uuid; pending_booking uuid;
+    request uuid:=gen_random_uuid(); stale_request uuid:=gen_random_uuid(); booking uuid;
     foreign_booking uuid; removed_booking uuid; incoming uuid; worker uuid:=gen_random_uuid(); claimed jsonb; reference text;
 begin
     insert into public.whatsapp_catering(catering_id,chef,meal_name,num_people,is_accepted,day_created)
@@ -201,12 +142,15 @@ begin
     update public.whatsapp_catering set chef=other where catering_id=stale_request;
     select ref_code into reference from public.whatsapp_catering where catering_id=request;
     booking:=pg_temp.proactive_booking(chef,6);
-    pending_booking:=pg_temp.proactive_booking(chef,7);
     foreign_booking:=pg_temp.proactive_booking(other,8);
     removed_booking:=pg_temp.proactive_booking(chef,9);
     delete from public.booking_event where id=removed_booking;
-    update public.wa_notifications set status='sent',sent_at=now(),provider_message_id='meta:proactive-history-booking-'||booking_id
-        where booking_id in (booking,foreign_booking,removed_booking);
+    -- These notices predate the reservation alert shutoff.
+    insert into public.wa_notifications(chef_id,kind,booking_id,booking_owner,booking_end_at,booking_deleted,
+        body,status,sent_at,provider_message_id) values
+        (chef,'booking_update',booking,chef,'2040-12-07 11:00Z',false,'Own booking','sent',now(),'meta:proactive-history-booking-own'),
+        (other,'booking_update',foreign_booking,other,'2040-12-09 11:00Z',false,'Foreign booking','sent',now(),'meta:proactive-history-booking-foreign'),
+        (chef,'booking_update',removed_booking,chef,'2040-12-10 11:00Z',true,'Own removal','sent',now(),'meta:proactive-history-booking-removed');
     insert into public.wa_messages(direction,provider,provider_message_id,chef_id,phone,body,sent_at,context_message_id)
         values('inbound','meta','meta:proactive-history-question',chef,'15557710010','what changed?',now(),
             'meta:proactive-history-update') returning id into incoming;
@@ -215,9 +159,8 @@ begin
         'context contains only own current sent alerts/update/booking/removal';
     assert claimed#>>'{state,quotedCateringRequest,reference}'=reference,'swipe-reply to update binds current assignment';
     assert not exists(select 1 from jsonb_array_elements(claimed#>'{state,notificationMessages}') n
-        where n->>'body' like '%'||left(pending_booking::text,8)||'%'
-            or n->>'body' like '%'||left(foreign_booking::text,8)||'%'
-            or n->>'body' like '%Synthetic former request%'), 'pending, foreign and reassigned notices excluded';
+        where n->>'body'='Foreign booking' or n->>'body' like '%Synthetic former request%'),
+        'foreign and reassigned notices excluded';
     update public.wa_messages set processed_at=now() where id=incoming;
     perform public.release_wa_turn(chef,worker);
     update public.whatsapp_catering set chef=other where catering_id=request;
@@ -235,7 +178,7 @@ $$;
 set local role authenticated;
 do $$
 begin
-    assert not has_function_privilege(current_user,'public.queue_wa_booking_update()','EXECUTE'),'booking trigger server-only';
+    assert not has_function_privilege(current_user,'public.suppress_wa_booking_notice()','EXECUTE'),'notice guard server-only';
     assert not has_function_privilege(current_user,'public.queue_wa_catering_update()','EXECUTE'),'catering trigger server-only';
     assert not has_function_privilege(current_user,'public.claim_wa_notification(text,uuid,text,text)','EXECUTE'),'claim server-only';
 end;

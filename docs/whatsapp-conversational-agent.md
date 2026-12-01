@@ -126,7 +126,7 @@ synthetic database. The test admin's login details are in `.env.whatsapp-test.lo
 
 Staff replies require takeover and an open 24-hour reply window. Assigned open
 catering requests automatically queue alerts only for already opted-in chefs.
-Booking creation, edits, approvals, denials, and removal also queue owner-only updates.
+Reservation changes stay in the calendar. Chefs can ask the bot about their bookings.
 Already announced catering requests queue updates when their details or status change.
 Rapid edits coalesce before delivery; past events and internal metadata changes are skipped.
 The agent chooses a tone and layout from supported options. Code renders the
@@ -140,13 +140,13 @@ Staff replies and approved Meta templates keep their original wording. Delivery 
 template configured with `WHATSAPP_ALERT_TEMPLATE_NAME` and
 `WHATSAPP_ALERT_TEMPLATE_LANGUAGE`; its body variables are reference and title.
 Missing templates and uncertain sends remain visible for review.
-Booking and catering-update notices wait for a fresh reply window; the catering-assignment
-template cannot be reused for them. The bot treats accepted notices as past
+Catering-update notices wait for a fresh reply window because the catering-assignment
+template only covers new assignments. The bot treats accepted notices as past
 context and omits notices with a confirmed delivery failure. Kitchen follow-ups
-use all reserved equipment and can identify a booking from a quoted notice.
+use all reserved equipment and can identify a booking from a past quoted notice.
 
 Database wake callbacks use `pg_net` and Supabase Vault. After applying the WhatsApp migrations through
-`20261118040000_whatsapp_resume_after_uncertain_send.sql`, set a random 32+ character URL-safe
+`20261130000000_whatsapp_disable_booking_alerts.sql`, set a random 32+ character URL-safe
 `WHATSAPP_DATABASE_WEBHOOK_TOKEN` on the worker. With server-only access, call
 `configure_wa_database_webhook(callback_url, callback_token)` using the same token and
 `https://<worker-host>/api/whatsapp/database-events`. Both values are stored in Vault;
