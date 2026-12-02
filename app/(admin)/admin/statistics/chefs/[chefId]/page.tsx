@@ -7,23 +7,11 @@ import {
   getMonthlyUsageByChef,
   getUsageByAmenity,
 } from "@/actions/supabase/queries/usageStatistics";
-import { parseAccountId } from "@/lib/admin/accountsView";
-import {
-  CHART_MONTHS,
-  chartMonths,
-  formatHours,
-  monthControl,
-  monthKey,
-  monthRange,
-  parseMonth,
-  withMonth,
-} from "@/lib/admin/statisticsView";
-import { IconSvgs } from "@/lib/icons";
-import AmenityHours from "../../AmenityHours";
-import MonthControl from "../../MonthControl";
-import MonthlyHoursChart from "../../MonthlyHoursChart";
-import SessionCard from "../../SessionCard";
-import StatCards from "../../StatCards";
+import AmenityHours from "@/components/statistics/AmenityHours";
+import MonthControl from "@/components/statistics/MonthControl";
+import MonthlyHoursChart from "@/components/statistics/MonthlyHoursChart";
+import SessionCard from "@/components/statistics/SessionCard";
+import StatCards from "@/components/statistics/StatCards";
 import {
   BackLink,
   CardTitle,
@@ -36,7 +24,19 @@ import {
   SessionsSection,
   StatOf,
   Title,
-} from "../../styles";
+} from "@/components/statistics/styles";
+import { parseAccountId } from "@/lib/admin/accountsView";
+import {
+  CHART_MONTHS,
+  chartMonths,
+  formatHours,
+  monthControl,
+  monthKey,
+  monthRange,
+  parseMonth,
+  withMonth,
+} from "@/lib/admin/statisticsView";
+import { IconSvgs } from "@/lib/icons";
 
 const instrumentSans = Instrument_Sans({
   subsets: ["latin"],
@@ -66,14 +66,13 @@ export default async function ChefUsagePage({
   const chart = monthRange(month, CHART_MONTHS);
   const selected = monthRange(month);
 
-  const [allChefs, byAmenity, sessions] = await Promise.all([
-    getMonthlyUsageByChef(chart.from, chart.to),
+  const [usage, byAmenity, sessions] = await Promise.all([
+    getMonthlyUsageByChef(chart.from, chart.to, chefId),
     getUsageByAmenity(selected.from, selected.to, chefId),
     getChefSessions(chefId, selected.from, selected.to),
   ]);
   // the RPC only returns months this chef used the kitchen, so a missing
   // month is zeros
-  const usage = allChefs.filter(row => row.chefId === chefId);
   const totals = usage.find(row => monthKey(row.month) === month.toString());
 
   return (

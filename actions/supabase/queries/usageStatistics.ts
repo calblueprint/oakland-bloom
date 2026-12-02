@@ -2,9 +2,10 @@ import "server-only";
 import { getSupabaseAdminClient } from "@/lib/supabase/admin";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
 
-// reads for /admin/statistics. the four RPCs check the signed-in user is an
-// admin through auth.uid(), so they need the session client, not the secret
-// key. p_from and p_to are first-of-month dates ("2026-11-01"), p_to exclusive.
+// reads for /admin/statistics and /chef/statistics. the RPCs check the
+// signed-in user through auth.uid(), so they need the session client, not the
+// secret key: admins can read everything, a chef only calls that pass their
+// own id as chefId. p_from and p_to are first-of-month dates ("2026-11-01"), p_to exclusive.
 // numeric columns can arrive as strings, so every number goes through Number()
 
 export type MonthlyUsage = {
@@ -57,15 +58,20 @@ export async function getMonthlyUsage(
   }));
 }
 
-/** One row per chef per month, only for chefs who used the kitchen. */
+/**
+ * One row per chef per month, only for chefs who used the kitchen. For every
+ * chef or just one.
+ */
 export async function getMonthlyUsageByChef(
   from: string,
   to: string,
+  chefId?: string,
 ): Promise<ChefMonthlyUsage[]> {
   const supabase = await getSupabaseServerClient();
   const { data, error } = await supabase.rpc("get_monthly_usage_by_chef", {
     p_from: from,
     p_to: to,
+    ...(chefId ? { p_chef: chefId } : {}),
   });
   if (error) throw new Error("Unable to load chef usage.", { cause: error });
   return (data ?? []).map(row => ({
@@ -119,7 +125,8 @@ export async function getChefSessions(
 
 // the chef page's title and free-hours allowance. null when no user has this
 // id. RLS only lets users read their own row, so this uses the service role.
-// call it only after checking the caller is an admin
+// call it only after checking the caller is an admin, or with the signed-in
+// user's own id
 export async function getChefAllowance(
   chefId: string,
 ): Promise<{ name: string; monthlyFreeHours: number } | null> {
