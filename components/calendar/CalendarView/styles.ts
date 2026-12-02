@@ -210,7 +210,10 @@ export const CalendarContainer = styled.div`
     container: reservation-label / size;
   }
   .reservation-block--admin.reservation-block--approved {
-    border: 0;
+    border: 1px solid #a5c8b6;
+  }
+  .reservation-block--admin-editing.reservation-block--approved {
+    border-color: transparent;
   }
   .reservation-block--selected {
     outline: 2px solid ${COLORS.ink};
@@ -266,6 +269,7 @@ export const DayNumber = styled.span<{ $today: boolean }>`
 `;
 
 export const EventContent = styled.div`
+  position: relative;
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -284,6 +288,25 @@ export const EventContent = styled.div`
     font-size: 11px;
     font-weight: 600;
     line-height: 13px;
+  }
+
+  .reservation-conflict {
+    position: absolute;
+    top: 3px;
+    right: 3px;
+    display: grid;
+    place-items: center;
+    width: 13px;
+    height: 13px;
+    color: #a5493d;
+    background: #fff8f3;
+    border: 1px solid currentColor;
+    border-radius: 50%;
+    font-weight: 700;
+  }
+
+  strong:has(+ .reservation-conflict) {
+    padding-right: 15px;
   }
 
   @container reservation-label (height < 51px) {

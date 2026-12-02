@@ -876,6 +876,22 @@ export type Database = {
         };
         Returns: string;
       };
+      save_booking_request: {
+        Args: Database["public"]["Functions"]["create_booking_request"]["Args"] & {
+          p_chef: string;
+        };
+        Returns: string;
+      };
+      write_admin_reservation: {
+        Args: {
+          p_id: string;
+          p_expected: Json;
+          p_changes: Json;
+          p_operation: string;
+          p_chef: string | null;
+        };
+        Returns: string;
+      };
       manage_admin_reservation: {
         Args: { p_id: string; p_expected: Json; p_changes?: Json };
         Returns: string;

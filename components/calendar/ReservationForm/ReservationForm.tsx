@@ -7,6 +7,7 @@ import type {
   BookingResult,
   SelectedTime,
 } from "@/lib/bookingRequest";
+import type { CalendarChef } from "@/types/reservations";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { createBookingRequest } from "@/actions/reservations/createBookingRequest";
 import { AMENITIES } from "@/lib/bookingRequest";
@@ -47,6 +48,7 @@ export type ReservationContact = { name: string; email: string };
 export function ReservationForm({
   selection,
   edit,
+  admin,
   editingTime,
   onEditingTimeChange,
   amenities,
@@ -62,10 +64,16 @@ export function ReservationForm({
     title: string;
     numPeople: number;
     additionalContacts: string[];
+  };
+  admin?: {
+    chefs: CalendarChef[];
+    chefId: string;
+    onChefChange: (id: string) => void;
+    onAmenitiesChange: (amenities: Amenity[]) => void;
     save: (details: BookingRequest) => Promise<BookingResult>;
   };
   editingTime: boolean;
-  onEditingTimeChange: (open: boolean) => void;
+  onEditingTimeChange?: (open: boolean) => void;
   amenities: Amenity[];
   contact: ReservationContact;
   onCancel: () => void;
@@ -77,8 +85,6 @@ export function ReservationForm({
   const [title, setTitle] = useState(edit?.title ?? "");
   const [numPeople, setNumPeople] = useState(edit?.numPeople ?? 1);
   const [contacts, setContacts] = useState(edit?.additionalContacts ?? []);
-  const [editableAmenities, setEditableAmenities] = useState(amenities);
-  const selectedAmenities = edit ? editableAmenities : amenities;
   const selectionKey = `${selection.start}/${selection.end}`;
   const [editedRange, setEditedRange] = useState<{
     key: string;
@@ -96,16 +102,13 @@ export function ReservationForm({
   const [fields, setFields] = useState<BookingErrors>({});
   const [error, setError] = useState("");
   const [pending, startTransition] = useTransition();
-  const requestId = useRef<string | null>(null);
+  const lastRequest = useRef<{ signature: string; id: string } | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const errorRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     heading.current?.focus();
     heading.current?.scrollIntoView({ block: "nearest" });
   }, []);
-  useEffect(() => {
-    requestId.current = null;
-  }, [selection.start, selection.end]);
 
   const commitTime = () => {
     if (!onSelectionChange) return;
@@ -134,31 +137,35 @@ export function ReservationForm({
             : fromLocalInput(end),
       };
     } catch {
-      onEditingTimeChange(true);
+      onEditingTimeChange?.(true);
       setFields({
         time: "Choose an unambiguous Los Angeles time. This time may fall in a daylight-saving change.",
       });
       return;
     }
-    const id = (requestId.current ??= crypto.randomUUID());
+    const details = {
+      ...range,
+      title,
+      numPeople,
+      amenities,
+      additionalContacts: contacts,
+    };
+    const signature = JSON.stringify([admin?.chefId, details]);
+    if (lastRequest.current?.signature !== signature) {
+      lastRequest.current = { signature, id: crypto.randomUUID() };
+    }
+    const requestId = lastRequest.current.id;
     setError("");
     setFields({});
     onPendingChange(true);
     startTransition(async () => {
       try {
-        const save = edit?.save ?? createBookingRequest;
-        const result = await save({
-          ...range,
-          requestId: id,
-          title,
-          numPeople,
-          amenities: selectedAmenities,
-          additionalContacts: contacts,
-        });
+        const save = admin?.save ?? createBookingRequest;
+        const result = await save({ ...details, requestId });
         if (result.error) {
           setError(result.error);
           setFields(result.fields ?? {});
-          if (result.fields?.time) onEditingTimeChange(true);
+          if (result.fields?.time) onEditingTimeChange?.(true);
           requestAnimationFrame(() => errorRef.current?.focus());
         } else onSuccess();
       } catch {
@@ -190,7 +197,11 @@ export function ReservationForm({
     >
       <PanelHeader>
         <h2 id="reservation-form-heading" ref={heading} tabIndex={-1}>
-          {edit ? "Edit Reservation" : "New Reservation"}
+          {edit
+            ? "Edit Reservation"
+            : admin
+              ? "Book for Chef"
+              : "New Reservation"}
         </h2>
         <IconButton
           type="button"
@@ -208,35 +219,39 @@ export function ReservationForm({
             <CalendarIcon name="date" />
             <span>{dateLabel}</span>
           </DateLine>
-          <EditTimeButton
-            type="button"
-            aria-label="Edit reservation date and time"
-            aria-expanded={editingTime}
-            aria-controls="reservation-time-inputs"
-            onClick={() => onEditingTimeChange(!editingTime)}
-          >
-            <CalendarIcon name="time" />
-            <span>{calendarTimeRangeLabel(displayStart, displayEnd)}</span>
-            <CalendarIcon name="chevron" />
-          </EditTimeButton>
+          {!admin && (
+            <EditTimeButton
+              type="button"
+              aria-label="Edit reservation date and time"
+              aria-expanded={editingTime}
+              aria-controls="reservation-time-inputs"
+              onClick={() => onEditingTimeChange?.(!editingTime)}
+            >
+              <CalendarIcon name="time" />
+              <span>{calendarTimeRangeLabel(displayStart, displayEnd)}</span>
+              <CalendarIcon name="chevron" />
+            </EditTimeButton>
+          )}
           <div id="reservation-time-inputs" hidden={!editingTime}>
             <Timezone>All times in America/Los_Angeles</Timezone>
             <TimeInputs>
               <label>
-                Start date and time
+                {admin ? "Start time" : "Start date and time"}
                 <input
-                  type="datetime-local"
+                  type={admin ? "time" : "datetime-local"}
                   required
                   disabled={!editingTime}
-                  value={start}
+                  value={admin ? start.slice(11) : start}
                   onBlur={commitTime}
                   onChange={e => {
                     setEditedRange({
                       key: selectionKey,
-                      start: e.target.value,
+                      start:
+                        admin && e.target.value
+                          ? `${toLocalInput(selection.start).slice(0, 10)}T${e.target.value}`
+                          : e.target.value,
                       end,
                     });
-                    requestId.current = null;
                   }}
                   aria-invalid={!!fields.time}
                   aria-describedby={
@@ -245,20 +260,22 @@ export function ReservationForm({
                 />
               </label>
               <label>
-                End date and time
+                {admin ? "End time" : "End date and time"}
                 <input
-                  type="datetime-local"
+                  type={admin ? "time" : "datetime-local"}
                   required
                   disabled={!editingTime}
-                  value={end}
+                  value={admin ? end.slice(11) : end}
                   onBlur={commitTime}
                   onChange={e => {
                     setEditedRange({
                       key: selectionKey,
                       start,
-                      end: e.target.value,
+                      end:
+                        admin && e.target.value
+                          ? `${toLocalInput(selection.end).slice(0, 10)}T${e.target.value}`
+                          : e.target.value,
                     });
-                    requestId.current = null;
                   }}
                   aria-invalid={!!fields.time}
                   aria-describedby={
@@ -267,7 +284,7 @@ export function ReservationForm({
                 />
               </label>
             </TimeInputs>
-            {!edit && (
+            {(!edit || admin) && (
               <Note>
                 Enter a date and time or drag your draft up or down. Use its
                 edges to change the duration.
@@ -278,6 +295,27 @@ export function ReservationForm({
             <FieldError id="reservation-time-error">{fields.time}</FieldError>
           )}
           <hr />
+          {admin && (
+            <>
+              <label htmlFor="reservation-chef">Chef</label>
+              <select
+                id="reservation-chef"
+                required
+                value={admin.chefId}
+                onChange={event => {
+                  admin.onChefChange(event.target.value);
+                }}
+              >
+                <option value="">Choose a chef</option>
+                {admin.chefs.map(chef => (
+                  <option key={chef.id} value={chef.id}>
+                    {chef.name}
+                    {chef.email ? ` — ${chef.email}` : ""}
+                  </option>
+                ))}
+              </select>
+            </>
+          )}
           <label htmlFor="reservation-title">Reservation Title</label>
           <input
             id="reservation-title"
@@ -286,7 +324,6 @@ export function ReservationForm({
             onChange={e => {
               setTitle(e.target.value);
               onDraftChange?.({ title: e.target.value, numPeople });
-              requestId.current = null;
             }}
             required
             maxLength={120}
@@ -307,7 +344,6 @@ export function ReservationForm({
               onClick={() => {
                 setNumPeople(n => n - 1);
                 onDraftChange?.({ title, numPeople: numPeople - 1 });
-                requestId.current = null;
               }}
             >
               <CalendarIcon name="decrement" />
@@ -323,7 +359,6 @@ export function ReservationForm({
               onChange={e => {
                 setNumPeople(e.target.valueAsNumber);
                 onDraftChange?.({ title, numPeople: e.target.valueAsNumber });
-                requestId.current = null;
               }}
               aria-invalid={!!fields.numPeople}
             />
@@ -334,28 +369,26 @@ export function ReservationForm({
               onClick={() => {
                 setNumPeople(n => n + 1);
                 onDraftChange?.({ title, numPeople: numPeople + 1 });
-                requestId.current = null;
               }}
             >
               <CalendarIcon name="increment" />
             </button>
           </ChefCounter>
           {fields.numPeople && <FieldError>{fields.numPeople}</FieldError>}
-          {edit ? (
+          {admin ? (
             <EditableAmenities>
               <legend>Amenities</legend>
               {AMENITIES.map(({ value, label }) => (
                 <label key={value}>
                   <input
                     type="checkbox"
-                    checked={editableAmenities.includes(value)}
-                    onChange={event =>
-                      setEditableAmenities(current =>
-                        event.target.checked
-                          ? [...current, value]
-                          : current.filter(amenity => amenity !== value),
-                      )
-                    }
+                    checked={amenities.includes(value)}
+                    onChange={event => {
+                      const next = event.target.checked
+                        ? [...amenities, value]
+                        : amenities.filter(amenity => amenity !== value);
+                      admin.onAmenitiesChange(next);
+                    }}
                   />
                   {label}
                 </label>
@@ -371,9 +404,9 @@ export function ReservationForm({
               </PanelAmenities>
             </>
           )}
-          {!selectedAmenities.length && (
+          {!amenities.length && (
             <FieldError>
-              {edit
+              {admin
                 ? "Choose at least one amenity."
                 : "Choose an amenity above the calendar."}
             </FieldError>
@@ -381,22 +414,24 @@ export function ReservationForm({
           {fields.amenities && <FieldError>{fields.amenities}</FieldError>}
           <hr />
           <FieldLabel>Contact Information</FieldLabel>
-          <Contact>
-            <ContactAvatar aria-hidden="true">
-              {contact.name
-                .split(/\s+/)
-                .map(n => n[0])
-                .slice(0, 2)
-                .join("")}
-            </ContactAvatar>
-            <div>
-              <p>
-                {contact.name}
-                {!edit && " (You)"}
-              </p>
-              <p>{contact.email}</p>
-            </div>
-          </Contact>
+          {(!admin || admin.chefId) && (
+            <Contact>
+              <ContactAvatar aria-hidden="true">
+                {contact.name
+                  .split(/\s+/)
+                  .map(n => n[0])
+                  .slice(0, 2)
+                  .join("")}
+              </ContactAvatar>
+              <div>
+                <p>
+                  {contact.name}
+                  {!edit && !admin && " (You)"}
+                </p>
+                <p>{contact.email}</p>
+              </div>
+            </Contact>
+          )}
           {contacts.map((email, i) => (
             <AdditionalContact key={i}>
               <VisuallyHidden as="label" htmlFor={`additional-contact-${i}`}>
@@ -414,7 +449,6 @@ export function ReservationForm({
                   setContacts(list =>
                     list.map((v, j) => (j === i ? e.target.value : v)),
                   );
-                  requestId.current = null;
                 }}
                 aria-invalid={!!fields.additionalContacts}
               />
@@ -423,7 +457,6 @@ export function ReservationForm({
                 aria-label={`Remove contact ${i + 1}`}
                 onClick={() => {
                   setContacts(list => list.filter((_, j) => j !== i));
-                  requestId.current = null;
                 }}
               >
                 <CalendarIcon name="close" />
@@ -435,7 +468,6 @@ export function ReservationForm({
             disabled={contacts.length >= 10}
             onClick={() => {
               setContacts(list => [...list, ""]);
-              requestId.current = null;
             }}
           >
             <CalendarIcon name="addContact" />
@@ -444,7 +476,7 @@ export function ReservationForm({
           {fields.additionalContacts && (
             <FieldError>{fields.additionalContacts}</FieldError>
           )}
-          {!edit && (
+          {!edit && !admin && (
             <>
               <Note>
                 Additional contacts are saved with your request. No emails are
@@ -465,9 +497,15 @@ export function ReservationForm({
         )}
         <RequestButton
           type="submit"
-          disabled={pending || !selectedAmenities.length}
+          disabled={pending || !amenities.length || (!!admin && !admin.chefId)}
         >
-          {pending ? "Saving…" : edit ? "Save Changes" : "Request Reservation"}
+          {pending
+            ? "Saving…"
+            : edit
+              ? "Save Changes"
+              : admin
+                ? "Book Reservation"
+                : "Request Reservation"}
         </RequestButton>
         <CancelButton type="button" onClick={onCancel} disabled={pending}>
           {edit ? "Discard Changes" : "Cancel"}

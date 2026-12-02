@@ -83,7 +83,8 @@ export const Panel = styled.aside`
   ${FieldLabel} {
     margin-top: 6px;
   }
-  input {
+  input,
+  select {
     width: 100%;
     min-width: 0;
     height: 36px;
@@ -93,6 +94,9 @@ export const Panel = styled.aside`
     background: ${COLORS.white};
     color: ${COLORS.text};
     font-size: 12px;
+  }
+  select {
+    border-radius: 999px;
   }
   input::placeholder {
     color: ${COLORS.calendarPlaceholder};

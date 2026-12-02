@@ -1,21 +1,24 @@
 "use server";
 
 import type { BookingResult } from "@/lib/bookingRequest";
-import type { CalendarReservation } from "@/types/reservations";
+import type { AdminCalendarReservation } from "@/types/reservations";
 import { revalidatePath } from "next/cache";
 import { getAccount } from "@/actions/supabase/queries/account";
 import { validateBookingRequest } from "@/lib/bookingRequest";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
 
 export async function manageAdminReservation(
-  booking: CalendarReservation,
-  operation: { type: "cancel" } | { type: "edit"; details: unknown },
+  booking: AdminCalendarReservation,
+  operation:
+    | { type: "cancel" | "approve" }
+    | { type: "edit"; details: unknown; chefId: string },
 ): Promise<BookingResult> {
   try {
     const account = await getAccount();
     if (!account?.isAdmin) return { error: "Admin access is required." };
 
     const expected = {
+      user: booking.chef.id,
       title: booking.title,
       start_time: booking.start_time,
       end_time: booking.end_time,
@@ -43,21 +46,28 @@ export async function manageAdminReservation(
         num_people: request.numPeople,
         additional_contacts: request.additionalContacts,
       };
-    } else if (operation.type !== "cancel") {
+    } else if (operation.type !== "cancel" && operation.type !== "approve") {
       return { error: "Choose a reservation action." };
     }
 
     const supabase = await getSupabaseServerClient();
-    const { data, error } = await supabase.rpc("manage_admin_reservation", {
+    const { data, error } = await supabase.rpc("write_admin_reservation", {
       p_id: booking.id,
       p_expected: expected,
-      ...(changes ? { p_changes: changes } : {}),
+      p_changes: changes ?? null,
+      p_operation: operation.type,
+      p_chef:
+        operation.type === "edit" && operation.chefId !== booking.chef.id
+          ? operation.chefId
+          : null,
     });
 
     if (error || !data) {
       switch (error?.code) {
         case "42501":
-          return { error: "Admin access is required." };
+          return {
+            error: "Admin access and an eligible chef account are required.",
+          };
         case "23P01":
           return {
             error:
@@ -81,13 +91,76 @@ export async function manageAdminReservation(
       }
     }
 
-    revalidatePath("/admin");
-    revalidatePath("/admin/statistics");
-    revalidatePath("/admin/statistics/chefs/[chefId]", "page");
-    revalidatePath("/chef");
-    revalidatePath("/chef/reservations");
+    revalidateReservationViews();
     return { id: data };
   } catch {
     return { error: "The reservation could not be changed. Please try again." };
   }
+}
+
+export async function bookForChef(
+  raw: unknown,
+  chefId: string,
+): Promise<BookingResult> {
+  try {
+    const account = await getAccount();
+    if (!account?.isAdmin || !chefId) {
+      return {
+        error: "Admin access and an eligible chef account are required.",
+      };
+    }
+    const parsed = validateBookingRequest(raw);
+    if (parsed.errors) {
+      return {
+        error: "Check the highlighted reservation details.",
+        fields: parsed.errors,
+      };
+    }
+    const request = parsed.data;
+    const supabase = await getSupabaseServerClient();
+    const { data, error } = await supabase.rpc("save_booking_request", {
+      p_id: request.requestId,
+      p_title: request.title,
+      p_amenities: request.amenities,
+      p_start: request.start,
+      p_end: request.end,
+      p_num_people: request.numPeople,
+      p_additional_contacts: request.additionalContacts,
+      p_chef: chefId,
+    });
+    if (error || !data) {
+      switch (error?.code) {
+        case "42501":
+          return {
+            error: "Admin access and an eligible chef account are required.",
+          };
+        case "23P01":
+          return {
+            error:
+              "One or more selected amenities are already booked. Choose another time or amenity.",
+          };
+        case "22023":
+          return {
+            error:
+              "Check the reservation details and choose a start time in the future.",
+          };
+        default:
+          return {
+            error: "The reservation could not be booked. Please try again.",
+          };
+      }
+    }
+    revalidateReservationViews();
+    return { id: data };
+  } catch {
+    return { error: "The reservation could not be booked. Please try again." };
+  }
+}
+
+function revalidateReservationViews() {
+  revalidatePath("/admin");
+  revalidatePath("/admin/statistics");
+  revalidatePath("/admin/statistics/chefs/[chefId]", "page");
+  revalidatePath("/chef");
+  revalidatePath("/chef/reservations");
 }

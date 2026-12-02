@@ -16,8 +16,10 @@ export type CalendarReservation = Reservation & {
   additional_contacts: string[];
 };
 
+export type CalendarChef = { id: string; name: string; email: string };
+
 export type AdminCalendarReservation = CalendarReservation & {
-  chef: { name: string; email: string; phone: string };
+  chef: CalendarChef & { phone: string };
 };
 
 // Intentionally excludes booking IDs, owner IDs, people counts, and personal data.

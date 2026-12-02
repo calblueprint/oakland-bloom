@@ -63,8 +63,66 @@ export const DetailActions = styled.div`
     font-size: 12px;
   }
 
+  button.approve {
+    border-color: ${COLORS.accent};
+    background: ${COLORS.accent};
+    color: ${COLORS.white};
+    font-weight: 600;
+  }
+
+  button:disabled {
+    opacity: 0.55;
+  }
+
   button:last-of-type {
     border-color: ${COLORS.accent};
     color: ${COLORS.accent};
   }
+`;
+
+export const AdminCalendarButton = styled.button<{ $primary: boolean }>`
+  min-height: 36px;
+  padding: 0 16px;
+  border: 1px solid
+    ${({ $primary }) => ($primary ? COLORS.accent : COLORS.divider)};
+  border-radius: 999px;
+  background: ${({ $primary }) => ($primary ? COLORS.accent : COLORS.white)};
+  color: ${({ $primary }) => ($primary ? COLORS.white : COLORS.ink)};
+  font-weight: 600;
+
+  &:disabled {
+    opacity: 0.55;
+  }
+`;
+
+export const ConflictNotice = styled.section`
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid ${COLORS.accentSoftPressed};
+  border-radius: 10px;
+  background: #fdf5f2;
+  font-size: 12px;
+
+  p,
+  ul {
+    margin: 0;
+  }
+
+  button {
+    justify-self: start;
+    padding: 0;
+    background: none;
+    border: 0;
+    color: #a5493d;
+    text-align: left;
+    text-decoration: underline;
+  }
+`;
+
+export const AdminCalendarControls = styled.div`
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
 `;

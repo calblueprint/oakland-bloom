@@ -5,7 +5,6 @@ import type {
   OccupiedPeriod,
   Reservation,
 } from "../types/reservations";
-import COLORS from "../styles/colors.ts";
 import { amenityLabel } from "./bookingRequest";
 
 const statusColors: Record<string, { color: string; contrastColor: string }> = {
@@ -50,7 +49,7 @@ export function reservationsToCalendarEvents(
     const status = reservation.approval_status.toLowerCase();
     const colors =
       "chef" in reservation && status === "approved"
-        ? { color: COLORS.adminCalendarBooking, contrastColor: COLORS.ink }
+        ? { color: "#e2f1e9", contrastColor: "#205943" }
         : (statusColors[status] ?? statusColors.denied);
 
     return {

@@ -54,6 +54,9 @@ export function CalendarView<T extends CalendarReservation>({
   revision = 0,
   selection,
   draft,
+  draftBookingId,
+  conflictsById,
+  availabilityAmenities,
   onViewReservation,
   controls,
   chips,
@@ -67,6 +70,9 @@ export function CalendarView<T extends CalendarReservation>({
   disabled?: boolean;
   revision?: number;
   selection?: SelectedTime | null;
+  draftBookingId?: string;
+  conflictsById?: ReadonlyMap<string, readonly T[]>;
+  availabilityAmenities?: Amenity[];
   draft?: { title: string; numPeople: number };
   onViewReservation: (reservation: T) => void;
   controls: ReactNode;
@@ -87,9 +93,20 @@ export function CalendarView<T extends CalendarReservation>({
       ...reservationsToCalendarEvents(
         reservations.filter(
           booking =>
-            !amenities.length ||
-            amenities.some(amenity => booking.amenities.includes(amenity)),
+            booking.id !== draftBookingId &&
+            (!amenities.length ||
+              amenities.some(amenity => booking.amenities.includes(amenity))),
         ),
+      ).map(event =>
+        admin &&
+        availabilityAmenities &&
+        event.extendedProps?.approvalStatus === "approved"
+          ? {
+              ...event,
+              color: COLORS.adminCalendarBooking,
+              contrastColor: COLORS.white,
+            }
+          : event,
       ),
       ...(selection && draft
         ? [
@@ -109,12 +126,30 @@ export function CalendarView<T extends CalendarReservation>({
           ]
         : []),
     ],
-    [reservations, amenities, selection, draft, disabled],
+    [
+      reservations,
+      amenities,
+      selection,
+      draft,
+      disabled,
+      draftBookingId,
+      admin,
+      availabilityAmenities,
+    ],
   );
 
   // Refetch on navigation or filter change; never reuse another chef's availability.
   const fetchOccupied = useCallback(
     async (range: EventSourceFuncInfo) => {
+      if (admin) {
+        return availabilityEvents(
+          range.startStr,
+          range.endStr,
+          availabilityAmenities ?? [],
+          reservations.filter(booking => booking.id !== draftBookingId),
+          [],
+        );
+      }
       const query = new URLSearchParams({
         start: range.startStr,
         end: range.endStr,
@@ -133,7 +168,7 @@ export function CalendarView<T extends CalendarReservation>({
         periods,
       );
     },
-    [amenities, reservations],
+    [admin, amenities, availabilityAmenities, draftBookingId, reservations],
   );
   // FullCalendar uses source object identity. Editing a draft must not refetch availability.
   const occupiedSource = useMemo(
@@ -143,16 +178,24 @@ export function CalendarView<T extends CalendarReservation>({
   const eventSources = useMemo(
     () => [
       { id: "reservations", events: bookableEvents },
-      ...(!admin && amenities.length ? [occupiedSource] : []),
+      ...((admin ? availabilityAmenities?.length : amenities.length)
+        ? [occupiedSource]
+        : []),
     ],
-    [bookableEvents, occupiedSource, admin, amenities.length],
+    [
+      bookableEvents,
+      occupiedSource,
+      admin,
+      amenities.length,
+      availabilityAmenities,
+    ],
   );
   const selectTime = (time: SelectedTime) => {
     if (disabled || !onSelectTime) return false;
 
     const start = Date.parse(time.start);
     const end = Date.parse(time.end);
-    const amenityKey = amenities.join(",");
+    const amenityKey = (availabilityAmenities ?? amenities).join(",");
     const blocked = calendarRef.current
       ?.getApi()
       .getEvents()
@@ -238,6 +281,18 @@ export function CalendarView<T extends CalendarReservation>({
     });
     return () => cancelAnimationFrame(frame);
   }, [isMobile]);
+  const adminDraftStart = admin ? selection?.start : undefined;
+  useEffect(() => {
+    if (!adminDraftStart) return;
+    const api = calendarRef.current?.getApi();
+    if (!api) return;
+    const start = new Date(adminDraftStart);
+    if (start < api.view.activeStart || start >= api.view.activeEnd) {
+      api.gotoDate(start);
+      setTitle(api.view.title);
+    }
+  }, [adminDraftStart]);
+
   useEffect(() => {
     calendarRef.current?.getApi().unselect();
   }, [amenities, revision, selection]);
@@ -334,6 +389,9 @@ export function CalendarView<T extends CalendarReservation>({
                 "reservation-block",
                 `reservation-block--${event.extendedProps.approvalStatus}`,
                 admin && "reservation-block--admin",
+                admin &&
+                  availabilityAmenities &&
+                  "reservation-block--admin-editing",
                 event.id === selectedId && "reservation-block--selected",
               ]
                 .filter(Boolean)
@@ -343,6 +401,16 @@ export function CalendarView<T extends CalendarReservation>({
             eventContent={({ event, timeText }) => (
               <EventContent>
                 <strong>{event.title}</strong>
+                {event.extendedProps.approvalStatus === "pending" &&
+                  conflictsById?.has(event.id) && (
+                    <span
+                      className="reservation-conflict"
+                      aria-label="Competing reservation"
+                      title="Competing reservation"
+                    >
+                      !
+                    </span>
+                  )}
                 <span className="event-time">{timeText}</span>
                 <span className="event-chef-count">
                   {event.extendedProps.numPeople}{" "}
@@ -389,7 +457,7 @@ export function CalendarView<T extends CalendarReservation>({
                 );
                 const count = event.extendedProps.numPeople;
                 const status = event.extendedProps.approvalStatus;
-                const summary = `${event.title}, ${time}, ${count} ${count === 1 ? "chef" : "chefs"}, ${status}`;
+                const summary = `${event.title}, ${time}, ${count} ${count === 1 ? "chef" : "chefs"}, ${status}${event.extendedProps.approvalStatus === "pending" && conflictsById?.has(event.id) ? ", competing reservation" : ""}`;
                 el.title = summary;
                 el.setAttribute("aria-label", `View ${summary}`);
               }
