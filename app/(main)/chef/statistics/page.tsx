@@ -2,9 +2,9 @@ import { Instrument_Sans } from "next/font/google";
 import { redirect } from "next/navigation";
 import { getAccount } from "@/actions/supabase/queries/account";
 import {
-  getChefAllowance,
   getChefSessions,
   getMonthlyUsageByChef,
+  getOwnAllowance,
   getUsageByAmenity,
 } from "@/actions/supabase/queries/usageStatistics";
 import AmenityHours from "@/components/statistics/AmenityHours";
@@ -58,8 +58,8 @@ export default async function ChefStatisticsPage({
   const chart = monthRange(month, CHART_MONTHS);
   const selected = monthRange(month);
 
-  const [chef, usage, byAmenity, sessions] = await Promise.all([
-    getChefAllowance(chefId),
+  const [freeAllowance, usage, byAmenity, sessions] = await Promise.all([
+    getOwnAllowance(),
     getMonthlyUsageByChef(chart.from, chart.to, chefId),
     getUsageByAmenity(selected.from, selected.to, chefId),
     getChefSessions(chefId, selected.from, selected.to),
@@ -86,7 +86,7 @@ export default async function ChefStatisticsPage({
             value: (
               <>
                 {formatHours(totals?.freeHours ?? 0)}
-                <StatOf>/{formatHours(chef?.monthlyFreeHours ?? 0)}</StatOf>
+                <StatOf>/{formatHours(freeAllowance)}</StatOf>
               </>
             ),
           },

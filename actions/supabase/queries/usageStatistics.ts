@@ -1,5 +1,6 @@
 import "server-only";
 import { getSupabaseAdminClient } from "@/lib/supabase/admin";
+import { getCurrentUser } from "@/lib/supabase/getUser";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
 
 // reads for /admin/statistics and /chef/statistics. the RPCs check the
@@ -125,8 +126,7 @@ export async function getChefSessions(
 
 // the chef page's title and free-hours allowance. null when no user has this
 // id. RLS only lets users read their own row, so this uses the service role.
-// call it only after checking the caller is an admin, or with the signed-in
-// user's own id
+// call it only after checking the caller is an admin
 export async function getChefAllowance(
   chefId: string,
 ): Promise<{ name: string; monthlyFreeHours: number } | null> {
@@ -141,4 +141,20 @@ export async function getChefAllowance(
     name: data.name.trim(),
     monthlyFreeHours: Number(data.monthly_free_hours),
   };
+}
+
+// the signed-in user's own free-hours allowance, 0 when they have no row. uses
+// their session, so the "read own user" RLS policy applies
+export async function getOwnAllowance(): Promise<number> {
+  const user = await getCurrentUser();
+  if (!user) return 0;
+
+  const supabase = await getSupabaseServerClient();
+  const { data, error } = await supabase
+    .from("users")
+    .select("monthly_free_hours")
+    .eq("userid", user.id)
+    .maybeSingle();
+  if (error) throw new Error("Unable to load allowance.", { cause: error });
+  return data ? Number(data.monthly_free_hours) : 0;
 }

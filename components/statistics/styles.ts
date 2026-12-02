@@ -366,7 +366,7 @@ export const Bar = styled.div<{ $pct: number; $split: boolean }>`
 `;
 
 export const BarPart = styled.div<{ $hours: number; $paid?: boolean }>`
-  flex: ${({ $hours }) => $hours} 0 0;
+  flex: ${({ $hours }) => $hours * 100} 0 0;
   background: ${({ $paid }) => ($paid ? COLORS.chartPaid : COLORS.chartFree)};
 `;
 
