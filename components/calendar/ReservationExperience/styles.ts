@@ -117,87 +117,6 @@ export const Notice = styled.p`
   line-height: 1.5;
 `;
 
-export const AmenityDropdown = styled.details`
-  position: relative;
-  font-size: 12px;
-
-  summary {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    list-style: none;
-    padding: 8px 16px;
-    min-height: 38px;
-    border-radius: 24px;
-    background: ${COLORS.accent};
-    color: ${COLORS.white};
-    font-weight: 500;
-  }
-  summary::-webkit-details-marker {
-    display: none;
-  }
-  fieldset {
-    position: absolute;
-    z-index: 20;
-    left: 0;
-    top: calc(100% + 8px);
-    min-width: 235px;
-    padding: 16px;
-    border: 1px solid ${COLORS.divider};
-    border-radius: 12px;
-    background: ${COLORS.white};
-    box-shadow: 0 8px 28px ${COLORS.calendarShadow};
-  }
-  legend {
-    padding: 0 4px;
-    color: ${COLORS.heading};
-  }
-  label {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 9px 0;
-    cursor: pointer;
-  }
-  input {
-    width: 16px;
-    height: 16px;
-    accent-color: ${COLORS.calendarGreen};
-  }
-`;
-
-export const AmenityPickerActions = styled.div`
-  display: flex;
-  justify-content: space-between;
-  gap: 16px;
-  margin-top: 12px;
-
-  button {
-    padding: 6px 12px;
-    border: 1px solid ${COLORS.divider};
-    border-radius: 8px;
-    background: ${COLORS.white};
-    font-size: 12px;
-  }
-  button:last-child {
-    background: ${COLORS.accent};
-    color: ${COLORS.white};
-    border-color: ${COLORS.accent};
-  }
-`;
-
-export const SelectedAmenities = styled.div`
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 16px;
-
-  &:empty {
-    display: none;
-  }
-`;
-
 const smallPrint = css`
   margin-top: 12px;
   color: ${COLORS.muted};
@@ -218,12 +137,6 @@ export const Instruction = styled.p`
   }
 `;
 
-export const Footnote = styled.p`
-  ${smallPrint}
-  margin-top: 4px;
-  font-size: 10px;
-`;
-
 export const Legend = styled.p`
   display: flex;
   align-items: center;
@@ -237,6 +150,7 @@ export const Legend = styled.p`
 const LEGEND_FILLS = {
   available: COLORS.legendAvailable,
   partial: COLORS.legendPartial,
+  limited: COLORS.legendLimited,
   unavailable: COLORS.white,
 };
 
@@ -253,14 +167,4 @@ export const LegendSwatch = styled.span<{
   &:first-child {
     margin-left: 0;
   }
-`;
-
-// temporary until the sidebar design has a sign-out
-export const SignOutButton = styled.button`
-  padding: 6px 12px;
-  border: 1px solid ${COLORS.divider};
-  border-radius: 8px;
-  background: ${COLORS.white};
-  color: ${COLORS.heading};
-  font-size: 12px;
 `;

@@ -139,24 +139,48 @@ export const CalendarContainer = styled.div`
     font-size: 12px;
     line-height: 1.3333;
   }
+  .calendar-table,
+  .calendar-header,
+  .calendar-axis-divider {
+    border-color: transparent;
+  }
   .calendar-day-cell {
     border: 0;
     background: ${COLORS.white};
   }
   .calendar-time-label {
     min-height: 16px;
+    border-color: transparent;
     color: ${COLORS.heading};
     font-size: 12px;
     letter-spacing: 0.5px;
   }
   .calendar-time-label-inner {
+    display: block;
+    top: 0;
     min-height: 16px;
-    padding: 0 6px 0 0;
+    margin: 0;
+    padding: 0 8px 0 0;
     font-size: 12px;
     line-height: 16px;
   }
   .calendar-time-slot {
     min-height: 27px;
+    border: 0;
+    border-top: 0.5px solid ${COLORS.calendarGridLine};
+    box-shadow:
+      inset 0.5px 0 ${COLORS.calendarGridLine},
+      inset -0.5px 0 ${COLORS.calendarGridLine};
+  }
+  :first-child > .calendar-time-slot {
+    border-radius: 4px 4px 0 0;
+  }
+  :last-child > .calendar-time-slot {
+    border-bottom: 0.5px solid ${COLORS.calendarGridLine};
+    border-radius: 0 0 4px 4px;
+  }
+  .calendar-day-lane {
+    border-width: 0.5px;
   }
   .availability-cell {
     opacity: 1;
@@ -177,6 +201,21 @@ export const CalendarContainer = styled.div`
     border-radius: 4px;
     cursor: pointer;
   }
+  .reservation-event-label {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 0;
+    padding: 0;
+    overflow: hidden;
+    container: reservation-label / size;
+  }
+  .reservation-block--admin.reservation-block--approved {
+    border: 0;
+  }
+  .reservation-block--selected {
+    outline: 2px solid ${COLORS.ink};
+    outline-offset: -2px;
+  }
   .reservation-block--pending {
     border: 1px dashed ${COLORS.statusPendingBorder};
     background: ${COLORS.statusPendingFill};
@@ -187,7 +226,7 @@ export const CalendarContainer = styled.div`
   .reservation-block--draft {
     border: 1px solid ${COLORS.accent};
     color: ${COLORS.accent};
-    background: ${COLORS.accentSoft};
+    background: ${COLORS.calendarDraftFill};
     cursor: grab;
   }
 `;
@@ -226,54 +265,54 @@ export const DayNumber = styled.span<{ $today: boolean }>`
     `}
 `;
 
-export const EventContent = styled.div<{ $short: boolean }>`
+export const EventContent = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 0;
-  height: auto;
   min-width: 0;
-  padding: 2px 6px;
-  font-size: 11px;
-  line-height: 12px;
+  padding: 2px 5px;
+  font-size: 10px;
+  line-height: 11px;
 
-  strong {
+  > * {
+    flex: none;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    font-size: 12px;
-    font-weight: 600;
-    line-height: 14px;
   }
 
-  ${({ $short }) =>
-    $short &&
-    css`
-      gap: 0;
-      padding: 1px 4px;
-      font-size: 9px;
-      line-height: 11px;
+  strong {
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 13px;
+  }
 
-      strong {
-        font-size: 10px;
-        line-height: 12px;
-      }
-      > span:nth-of-type(n + 2) {
-        display: none;
-      }
-    `}
+  @container reservation-label (height < 51px) {
+    .event-chef-count {
+      display: none;
+    }
+  }
 
-  @media ${MOBILE} {
-    padding: 3px;
-    font-size: 10px;
-    line-height: 14px;
+  @container reservation-label (height < 40px) {
+    .event-status {
+      display: none;
+    }
+  }
 
-    strong {
-      font-size: 11px;
+  @container reservation-label (height < 28px) {
+    .event-time {
+      display: none;
+    }
+  }
+
+  @container reservation-label (width < 105px) {
+    padding-inline: 3px;
+
+    .event-chef-count {
+      display: none;
     }
   }
 `;
 
 export const EventStatus = styled.span`
-  margin-top: auto;
   text-transform: capitalize;
 `;

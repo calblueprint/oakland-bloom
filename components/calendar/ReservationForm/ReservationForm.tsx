@@ -3,10 +3,13 @@
 import type {
   Amenity,
   BookingErrors,
+  BookingRequest,
+  BookingResult,
   SelectedTime,
 } from "@/lib/bookingRequest";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { createBookingRequest } from "@/actions/reservations/createBookingRequest";
+import { AMENITIES } from "@/lib/bookingRequest";
 import {
   calendarDateRangeLabel,
   calendarTimeRangeLabel,
@@ -23,6 +26,8 @@ import {
   Contact,
   ContactAvatar,
   DateLine,
+  EditableAmenities,
+  EditTimeButton,
   FieldError,
   FieldLabel,
   IconButton,
@@ -41,6 +46,9 @@ export type ReservationContact = { name: string; email: string };
 
 export function ReservationForm({
   selection,
+  edit,
+  editingTime,
+  onEditingTimeChange,
   amenities,
   contact,
   onCancel,
@@ -50,17 +58,27 @@ export function ReservationForm({
   onDraftChange,
 }: {
   selection: SelectedTime;
+  edit?: {
+    title: string;
+    numPeople: number;
+    additionalContacts: string[];
+    save: (details: BookingRequest) => Promise<BookingResult>;
+  };
+  editingTime: boolean;
+  onEditingTimeChange: (open: boolean) => void;
   amenities: Amenity[];
   contact: ReservationContact;
   onCancel: () => void;
   onSuccess: () => void;
   onPendingChange: (pending: boolean) => void;
-  onSelectionChange: (selection: SelectedTime) => void;
-  onDraftChange: (draft: { title: string; numPeople: number }) => void;
+  onSelectionChange?: (selection: SelectedTime) => void;
+  onDraftChange?: (draft: { title: string; numPeople: number }) => void;
 }) {
-  const [title, setTitle] = useState("");
-  const [numPeople, setNumPeople] = useState(1);
-  const [contacts, setContacts] = useState<string[]>([]);
+  const [title, setTitle] = useState(edit?.title ?? "");
+  const [numPeople, setNumPeople] = useState(edit?.numPeople ?? 1);
+  const [contacts, setContacts] = useState(edit?.additionalContacts ?? []);
+  const [editableAmenities, setEditableAmenities] = useState(amenities);
+  const selectedAmenities = edit ? editableAmenities : amenities;
   const selectionKey = `${selection.start}/${selection.end}`;
   const [editedRange, setEditedRange] = useState<{
     key: string;
@@ -90,6 +108,7 @@ export function ReservationForm({
   }, [selection.start, selection.end]);
 
   const commitTime = () => {
+    if (!onSelectionChange) return;
     try {
       const range = { start: fromLocalInput(start), end: fromLocalInput(end) };
       if (Date.parse(range.end) > Date.parse(range.start))
@@ -104,30 +123,42 @@ export function ReservationForm({
     if (pending) return;
     let range: SelectedTime;
     try {
-      range = { start: fromLocalInput(start), end: fromLocalInput(end) };
+      range = {
+        start:
+          edit && start === toLocalInput(selection.start)
+            ? selection.start
+            : fromLocalInput(start),
+        end:
+          edit && end === toLocalInput(selection.end)
+            ? selection.end
+            : fromLocalInput(end),
+      };
     } catch {
+      onEditingTimeChange(true);
       setFields({
         time: "Choose an unambiguous Los Angeles time. This time may fall in a daylight-saving change.",
       });
       return;
     }
-    requestId.current ??= crypto.randomUUID();
+    const id = (requestId.current ??= crypto.randomUUID());
     setError("");
     setFields({});
     onPendingChange(true);
     startTransition(async () => {
       try {
-        const result = await createBookingRequest({
+        const save = edit?.save ?? createBookingRequest;
+        const result = await save({
           ...range,
-          requestId: requestId.current,
+          requestId: id,
           title,
           numPeople,
-          amenities,
+          amenities: selectedAmenities,
           additionalContacts: contacts,
         });
         if (result.error) {
           setError(result.error);
           setFields(result.fields ?? {});
+          if (result.fields?.time) onEditingTimeChange(true);
           requestAnimationFrame(() => errorRef.current?.focus());
         } else onSuccess();
       } catch {
@@ -159,7 +190,7 @@ export function ReservationForm({
     >
       <PanelHeader>
         <h2 id="reservation-form-heading" ref={heading} tabIndex={-1}>
-          New Reservation
+          {edit ? "Edit Reservation" : "New Reservation"}
         </h2>
         <IconButton
           type="button"
@@ -177,59 +208,72 @@ export function ReservationForm({
             <CalendarIcon name="date" />
             <span>{dateLabel}</span>
           </DateLine>
-          <DateLine as="div">
+          <EditTimeButton
+            type="button"
+            aria-label="Edit reservation date and time"
+            aria-expanded={editingTime}
+            aria-controls="reservation-time-inputs"
+            onClick={() => onEditingTimeChange(!editingTime)}
+          >
             <CalendarIcon name="time" />
             <span>{calendarTimeRangeLabel(displayStart, displayEnd)}</span>
-          </DateLine>
-          <Timezone>All times in America/Los_Angeles</Timezone>
-          <TimeInputs>
-            <label>
-              Start date and time
-              <input
-                type="datetime-local"
-                required
-                value={start}
-                onBlur={commitTime}
-                onChange={e => {
-                  setEditedRange({
-                    key: selectionKey,
-                    start: e.target.value,
-                    end,
-                  });
-                  requestId.current = null;
-                }}
-                aria-invalid={!!fields.time}
-                aria-describedby={
-                  fields.time ? "reservation-time-error" : undefined
-                }
-              />
-            </label>
-            <label>
-              End date and time
-              <input
-                type="datetime-local"
-                required
-                value={end}
-                onBlur={commitTime}
-                onChange={e => {
-                  setEditedRange({
-                    key: selectionKey,
-                    start,
-                    end: e.target.value,
-                  });
-                  requestId.current = null;
-                }}
-                aria-invalid={!!fields.time}
-                aria-describedby={
-                  fields.time ? "reservation-time-error" : undefined
-                }
-              />
-            </label>
-          </TimeInputs>
-          <Note>
-            Enter a date and time or drag your draft up or down. Use its edges
-            to change the duration.
-          </Note>
+            <CalendarIcon name="chevron" />
+          </EditTimeButton>
+          <div id="reservation-time-inputs" hidden={!editingTime}>
+            <Timezone>All times in America/Los_Angeles</Timezone>
+            <TimeInputs>
+              <label>
+                Start date and time
+                <input
+                  type="datetime-local"
+                  required
+                  disabled={!editingTime}
+                  value={start}
+                  onBlur={commitTime}
+                  onChange={e => {
+                    setEditedRange({
+                      key: selectionKey,
+                      start: e.target.value,
+                      end,
+                    });
+                    requestId.current = null;
+                  }}
+                  aria-invalid={!!fields.time}
+                  aria-describedby={
+                    fields.time ? "reservation-time-error" : undefined
+                  }
+                />
+              </label>
+              <label>
+                End date and time
+                <input
+                  type="datetime-local"
+                  required
+                  disabled={!editingTime}
+                  value={end}
+                  onBlur={commitTime}
+                  onChange={e => {
+                    setEditedRange({
+                      key: selectionKey,
+                      start,
+                      end: e.target.value,
+                    });
+                    requestId.current = null;
+                  }}
+                  aria-invalid={!!fields.time}
+                  aria-describedby={
+                    fields.time ? "reservation-time-error" : undefined
+                  }
+                />
+              </label>
+            </TimeInputs>
+            {!edit && (
+              <Note>
+                Enter a date and time or drag your draft up or down. Use its
+                edges to change the duration.
+              </Note>
+            )}
+          </div>
           {fields.time && (
             <FieldError id="reservation-time-error">{fields.time}</FieldError>
           )}
@@ -241,7 +285,7 @@ export function ReservationForm({
             value={title}
             onChange={e => {
               setTitle(e.target.value);
-              onDraftChange({ title: e.target.value, numPeople });
+              onDraftChange?.({ title: e.target.value, numPeople });
               requestId.current = null;
             }}
             required
@@ -262,7 +306,7 @@ export function ReservationForm({
               disabled={numPeople <= 1}
               onClick={() => {
                 setNumPeople(n => n - 1);
-                onDraftChange({ title, numPeople: numPeople - 1 });
+                onDraftChange?.({ title, numPeople: numPeople - 1 });
                 requestId.current = null;
               }}
             >
@@ -278,7 +322,7 @@ export function ReservationForm({
               value={Number.isNaN(numPeople) ? "" : numPeople}
               onChange={e => {
                 setNumPeople(e.target.valueAsNumber);
-                onDraftChange({ title, numPeople: e.target.valueAsNumber });
+                onDraftChange?.({ title, numPeople: e.target.valueAsNumber });
                 requestId.current = null;
               }}
               aria-invalid={!!fields.numPeople}
@@ -289,7 +333,7 @@ export function ReservationForm({
               disabled={numPeople >= 2147483647 || !Number.isInteger(numPeople)}
               onClick={() => {
                 setNumPeople(n => n + 1);
-                onDraftChange({ title, numPeople: numPeople + 1 });
+                onDraftChange?.({ title, numPeople: numPeople + 1 });
                 requestId.current = null;
               }}
             >
@@ -297,14 +341,42 @@ export function ReservationForm({
             </button>
           </ChefCounter>
           {fields.numPeople && <FieldError>{fields.numPeople}</FieldError>}
-          <FieldLabel>Amenities</FieldLabel>
-          <PanelAmenities>
-            {amenities.map(a => (
-              <AmenityChip key={a} amenity={a} />
-            ))}
-          </PanelAmenities>
-          {!amenities.length && (
-            <FieldError>Choose an amenity above the calendar.</FieldError>
+          {edit ? (
+            <EditableAmenities>
+              <legend>Amenities</legend>
+              {AMENITIES.map(({ value, label }) => (
+                <label key={value}>
+                  <input
+                    type="checkbox"
+                    checked={editableAmenities.includes(value)}
+                    onChange={event =>
+                      setEditableAmenities(current =>
+                        event.target.checked
+                          ? [...current, value]
+                          : current.filter(amenity => amenity !== value),
+                      )
+                    }
+                  />
+                  {label}
+                </label>
+              ))}
+            </EditableAmenities>
+          ) : (
+            <>
+              <FieldLabel>Amenities</FieldLabel>
+              <PanelAmenities>
+                {amenities.map(a => (
+                  <AmenityChip key={a} amenity={a} />
+                ))}
+              </PanelAmenities>
+            </>
+          )}
+          {!selectedAmenities.length && (
+            <FieldError>
+              {edit
+                ? "Choose at least one amenity."
+                : "Choose an amenity above the calendar."}
+            </FieldError>
           )}
           {fields.amenities && <FieldError>{fields.amenities}</FieldError>}
           <hr />
@@ -318,7 +390,10 @@ export function ReservationForm({
                 .join("")}
             </ContactAvatar>
             <div>
-              <p>{contact.name} (You)</p>
+              <p>
+                {contact.name}
+                {!edit && " (You)"}
+              </p>
               <p>{contact.email}</p>
             </div>
           </Contact>
@@ -369,24 +444,33 @@ export function ReservationForm({
           {fields.additionalContacts && (
             <FieldError>{fields.additionalContacts}</FieldError>
           )}
-          <Note>
-            Additional contacts are saved with your request. No emails are sent.
-          </Note>
-          <hr />
-          <Note>
-            Requests are pending until approved. Pending requests may overlap.
-          </Note>
+          {!edit && (
+            <>
+              <Note>
+                Additional contacts are saved with your request. No emails are
+                sent.
+              </Note>
+              <hr />
+              <Note>
+                Requests are pending until approved. Pending requests may
+                overlap.
+              </Note>
+            </>
+          )}
         </fieldset>
         {error && (
           <SubmitError role="alert" tabIndex={-1} ref={errorRef}>
             {error}
           </SubmitError>
         )}
-        <RequestButton type="submit" disabled={pending || !amenities.length}>
-          {pending ? "Saving request…" : "Request Reservation"}
+        <RequestButton
+          type="submit"
+          disabled={pending || !selectedAmenities.length}
+        >
+          {pending ? "Saving…" : edit ? "Save Changes" : "Request Reservation"}
         </RequestButton>
         <CancelButton type="button" onClick={onCancel} disabled={pending}>
-          Cancel
+          {edit ? "Discard Changes" : "Cancel"}
         </CancelButton>
       </form>
     </Panel>

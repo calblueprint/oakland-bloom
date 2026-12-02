@@ -29,12 +29,15 @@ const instrumentSans = Instrument_Sans({
 export default function ReservationTabs({
   reservations,
   owner,
+  asOf,
 }: {
   reservations: CalendarReservation[];
   owner: ReservationOwner;
+  asOf: number;
 }) {
   // remembers and selects tab (upcoming is default vs past)
   const [activeTab, setActiveTab] = useState<"upcoming" | "past">("upcoming");
+  const [lastInteraction, setLastInteraction] = useState(asOf);
   // the card whose details panel is open, if any
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
@@ -58,21 +61,20 @@ export default function ReservationTabs({
 
   const showTab = (tab: "upcoming" | "past") => {
     setActiveTab(tab);
+    setLastInteraction(Date.now());
     setSelectedId(null);
     setNotice("");
   };
 
-  // filtering based on whether reservation is BEFORE or AFTER today's date
-  const filteredReservations = reservations.filter(reservation => {
-    const endTime = new Date(reservation.end_time);
-    const now = new Date();
-
-    if (activeTab === "upcoming") {
-      return endTime >= now;
-    }
-
-    return endTime < now;
-  });
+  const now = Math.max(asOf, lastInteraction);
+  const isPast = activeTab === "past";
+  const filteredReservations = reservations
+    .filter(reservation => Date.parse(reservation.end_time) < now === isPast)
+    .sort((a, b) =>
+      isPast
+        ? Date.parse(b.start_time) - Date.parse(a.start_time)
+        : Date.parse(a.start_time) - Date.parse(b.start_time),
+    );
   const selected =
     filteredReservations.find(reservation => reservation.id === selectedId) ??
     null;
@@ -90,7 +92,8 @@ export default function ReservationTabs({
           <TabContainer>
             <TabButton
               type="button"
-              $active={activeTab === "upcoming"}
+              $active={!isPast}
+              aria-pressed={!isPast}
               onClick={() => showTab("upcoming")}
             >
               Upcoming
@@ -98,7 +101,8 @@ export default function ReservationTabs({
 
             <TabButton
               type="button"
-              $active={activeTab === "past"}
+              $active={isPast}
+              aria-pressed={isPast}
               onClick={() => showTab("past")}
             >
               Past
@@ -121,6 +125,10 @@ export default function ReservationTabs({
                   key={reservation.id}
                   reservation={reservation}
                   selected={reservation.id === selectedId}
+                  completed={
+                    isPast && reservation.approval_status === "approved"
+                  }
+                  compactStatus={!!selected}
                   onSelect={() => {
                     setNotice("");
                     setSelectedId(id =>
@@ -138,6 +146,7 @@ export default function ReservationTabs({
             key={selected.id}
             reservation={selected}
             owner={owner}
+            past={isPast}
             onClose={closeDetails}
             onCancelled={onCancelled}
           />

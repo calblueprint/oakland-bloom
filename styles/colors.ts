@@ -59,6 +59,9 @@ const COLORS = {
   legendBorder: "#BBBBBB",
   legendAvailable: "#4B9F71",
   legendPartial: "#A9D9BD",
+  legendLimited: "#E0F2E7",
+  calendarDraftFill: "#FFE4E3",
+  adminCalendarBooking: "#E67C73",
 
   // calendar notices and errors
   noticeBorder: "#B6D8C7",
@@ -85,7 +88,6 @@ const COLORS = {
   badgePendingFill: "#F1EBFF",
   badgePendingBorder: "#DED0FA",
   badgePendingText: "#7042B5",
-  tabDivider: "#E0E0E0",
   avatarInitials: "#999999",
 
   // usage statistics charts (free hours, paid hours, empty bar)

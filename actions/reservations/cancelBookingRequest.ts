@@ -49,6 +49,7 @@ export async function cancelBookingRequest(
       return { error: "Couldn't cancel this reservation. Please try again." };
     }
 
+    revalidatePath("/admin");
     revalidatePath("/chef");
     revalidatePath("/chef/reservations");
     return {};

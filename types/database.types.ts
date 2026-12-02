@@ -876,6 +876,10 @@ export type Database = {
         };
         Returns: string;
       };
+      manage_admin_reservation: {
+        Args: { p_id: string; p_expected: Json; p_changes?: Json };
+        Returns: string;
+      };
       get_wa_staff_queue: {
         Args: { actor_id: string };
         Returns: Json;

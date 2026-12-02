@@ -3,8 +3,6 @@ import { redirect } from "next/navigation";
 import { getAccount } from "@/actions/supabase/queries/account";
 import { getChefReservations } from "@/actions/supabase/queries/reservations";
 import { ReservationExperience } from "@/components/calendar/ReservationExperience/ReservationExperience";
-import { SignOutButton as SignOutStyle } from "@/components/calendar/ReservationExperience/styles";
-import SignOutButton from "@/components/SignOutButton/SignOutButton";
 
 const instrumentSans = Instrument_Sans({
   subsets: ["latin"],
@@ -31,7 +29,6 @@ export default async function ChefHome() {
               .join(" ") || "Chef",
           email: account.email,
         }}
-        signOut={<SignOutButton as={SignOutStyle} />}
       />
     </div>
   );
