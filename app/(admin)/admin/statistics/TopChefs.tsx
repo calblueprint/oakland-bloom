@@ -1,7 +1,4 @@
 import type { ChefMonthlyUsage } from "@/actions/supabase/queries/usageStatistics";
-import { formatHours, Month, withMonth } from "@/lib/admin/statisticsView";
-import { IconSvgs } from "@/lib/icons";
-import COLORS from "@/styles/colors";
 import {
   Card,
   CardHeader,
@@ -15,7 +12,10 @@ import {
   Fill,
   Track,
   VisuallyHidden,
-} from "./styles";
+} from "@/components/statistics/styles";
+import { formatHours, Month, withMonth } from "@/lib/admin/statisticsView";
+import { IconSvgs } from "@/lib/icons";
+import COLORS from "@/styles/colors";
 
 const TOP = 5;
 

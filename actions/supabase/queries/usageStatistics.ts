@@ -1,10 +1,12 @@
 import "server-only";
 import { getSupabaseAdminClient } from "@/lib/supabase/admin";
+import { getCurrentUser } from "@/lib/supabase/getUser";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
 
-// reads for /admin/statistics. the four RPCs check the signed-in user is an
-// admin through auth.uid(), so they need the session client, not the secret
-// key. p_from and p_to are first-of-month dates ("2026-11-01"), p_to exclusive.
+// reads for /admin/statistics and /chef/statistics. the RPCs check the
+// signed-in user through auth.uid(), so they need the session client, not the
+// secret key: admins can read everything, a chef only calls that pass their
+// own id as chefId. p_from and p_to are first-of-month dates ("2026-11-01"), p_to exclusive.
 // numeric columns can arrive as strings, so every number goes through Number()
 
 export type MonthlyUsage = {
@@ -57,15 +59,20 @@ export async function getMonthlyUsage(
   }));
 }
 
-/** One row per chef per month, only for chefs who used the kitchen. */
+/**
+ * One row per chef per month, only for chefs who used the kitchen. For every
+ * chef or just one.
+ */
 export async function getMonthlyUsageByChef(
   from: string,
   to: string,
+  chefId?: string,
 ): Promise<ChefMonthlyUsage[]> {
   const supabase = await getSupabaseServerClient();
   const { data, error } = await supabase.rpc("get_monthly_usage_by_chef", {
     p_from: from,
     p_to: to,
+    ...(chefId ? { p_chef: chefId } : {}),
   });
   if (error) throw new Error("Unable to load chef usage.", { cause: error });
   return (data ?? []).map(row => ({
@@ -134,4 +141,20 @@ export async function getChefAllowance(
     name: data.name.trim(),
     monthlyFreeHours: Number(data.monthly_free_hours),
   };
+}
+
+// the signed-in user's own free-hours allowance, 0 when they have no row. uses
+// their session, so the "read own user" RLS policy applies
+export async function getOwnAllowance(): Promise<number> {
+  const user = await getCurrentUser();
+  if (!user) return 0;
+
+  const supabase = await getSupabaseServerClient();
+  const { data, error } = await supabase
+    .from("users")
+    .select("monthly_free_hours")
+    .eq("userid", user.id)
+    .maybeSingle();
+  if (error) throw new Error("Unable to load allowance.", { cause: error });
+  return data ? Number(data.monthly_free_hours) : 0;
 }
