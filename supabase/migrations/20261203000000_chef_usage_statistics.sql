@@ -13,14 +13,13 @@ create function public.check_usage_statistics_access(
   p_from date, p_to date, p_chef uuid default null
 )
 returns void language plpgsql stable security definer set search_path = '' as $$
-declare
-  v_own boolean := auth.uid() is not null and p_chef is not null
-                   and p_chef = auth.uid();
 begin
-  if not v_own and not exists (
-    select 1 from public.users u where u.userid = auth.uid() and u.is_admin
+  if not exists (
+    select 1 from public.users u
+    where u.userid = auth.uid()
+      and (u.is_admin or (u.is_approved and u.userid = p_chef))
   ) then
-    raise exception 'Admin access required' using errcode = '42501';
+    raise exception 'Access denied' using errcode = '42501';
   end if;
   if p_from is null or p_to is null or not isfinite(p_from) or not isfinite(p_to)
      or p_from <> date_trunc('month', p_from)::date
