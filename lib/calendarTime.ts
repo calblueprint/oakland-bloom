@@ -56,7 +56,7 @@ export function fromLocalInput(local: string) {
 }
 
 export function nextRequestTime() {
-  const start = Temporal.Now.zonedDateTimeISO(CALENDAR_TIME_ZONE)
+  let start = Temporal.Now.zonedDateTimeISO(CALENDAR_TIME_ZONE)
     .add({ hours: 1 })
     .with({
       minute: 0,
@@ -65,6 +65,9 @@ export function nextRequestTime() {
       microsecond: 0,
       nanosecond: 0,
     });
+  if (start.hour >= 18) start = start.add({ days: 1 }).with({ hour: 9 });
+  else if (start.hour < 9) start = start.with({ hour: 9 });
+
   return {
     start: start.toInstant().toString(),
     end: start.add({ hours: 1 }).toInstant().toString(),

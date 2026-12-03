@@ -1,6 +1,8 @@
 import { ReactNode } from "react";
 import { getAccount } from "@/actions/supabase/queries/account";
 import Sidebar from "@/components/Sidebar/Sidebar";
+import { ProfileSignOutButton } from "@/components/Sidebar/styles";
+import SignOutButton from "@/components/SignOutButton/SignOutButton";
 import { Content, Shell } from "./styles";
 
 // frame for the signed-in sections: the sidebar for this section, then the page.
@@ -20,7 +22,11 @@ export default async function AppShell({
 
   return (
     <Shell>
-      <Sidebar name={name} variant={variant} />
+      <Sidebar
+        name={name}
+        variant={variant}
+        profileAction={<SignOutButton as={ProfileSignOutButton} />}
+      />
       <Content>{children}</Content>
     </Shell>
   );

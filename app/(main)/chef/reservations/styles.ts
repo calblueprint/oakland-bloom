@@ -11,51 +11,54 @@ export const PageContainer = styled.main`
   margin: 0 auto;
 
   /* top & bottom padding; left and right padding; bottom padding */
-  padding: 3rem 2rem 2rem;
+  padding: 24px 0 32px;
 
   @media (max-width: 600px) {
-    padding: 1rem;
+    padding: 0 0 1rem;
   }
 `;
 
 // styles the Your Reservations text box
 export const PageTitle = styled.h1`
-  font-size: 1.75rem;
-  font-weight: 600;
-  color: ${COLORS.text};
-  margin-bottom: 0.8rem;
+  margin: 0 0 16px;
+  font-size: 30px;
+  font-weight: 500;
+  line-height: 24px;
+  letter-spacing: -0.3px;
+  color: ${COLORS.ink};
 `;
 
 // styles the View and manage reservations text box
 export const PageSubtitle = styled.p`
-  font-size: 0.875rem;
-  color: ${COLORS.muted};
-  margin-bottom: 2rem;
+  margin: 0 0 32px;
+  font-size: 16px;
+  line-height: 24px;
+  color: ${COLORS.heading};
 `;
 
 // for "Upcoming" VS "Past" reservation tabs
 export const TabContainer = styled.div`
   display: flex;
-  gap: 1.5rem;
-  border-bottom: 1px solid ${COLORS.tabDivider};
+  border-bottom: 0.5px solid ${COLORS.divider};
   margin-bottom: 1rem;
 `;
 
 // controls how tab's appearance changes when highlighted VS not
 export const TabButton = styled.button<{ $active: boolean }>`
   /* top & bottom padding; left and right padding; bottom padding */
-  padding: 0.75rem 1rem 1rem;
+  padding: 16px 24px;
 
   background: transparent;
   border: none;
-  border-bottom: 2px solid
+  border-bottom: 1px solid
     ${({ $active }) => ($active ? COLORS.accent : "transparent")};
 
   color: ${({ $active }) => ($active ? COLORS.text : COLORS.muted)};
 
-  font-size: 0.95rem;
+  font-size: 15px;
+  line-height: 20px;
   font-family: inherit;
-  font-weight: ${({ $active }) => ($active ? "500" : "300")};
+  font-weight: 500;
 
   cursor: pointer;
 `;

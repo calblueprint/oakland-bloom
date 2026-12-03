@@ -8,18 +8,19 @@ import type {
   EventInput,
   EventSourceFuncInfo,
 } from "@fullcalendar/react";
-import type { ReactNode } from "react";
+import type { KeyboardEvent, ReactNode } from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Calendar } from "@fullcalendar/react";
 import interactionPlugin from "@fullcalendar/react/interaction";
 import themePlugin from "@fullcalendar/react/themes/monarch";
 import timeGridPlugin from "@fullcalendar/react/timegrid";
 import { availabilityEvents } from "@/lib/calendarAvailability";
-import { formatCalendarDate } from "@/lib/calendarTime";
 import {
   CALENDAR_TIME_ZONE,
-  reservationsToCalendarEvents,
-} from "@/lib/reservationsToCalendarEvents";
+  calendarTimeRangeLabel,
+  formatCalendarDate,
+} from "@/lib/calendarTime";
+import { reservationsToCalendarEvents } from "@/lib/reservationsToCalendarEvents";
 import "@fullcalendar/react/skeleton.css";
 import "@fullcalendar/react/themes/monarch/theme.css";
 import COLORS from "@/styles/colors";
@@ -42,26 +43,38 @@ import {
 const calendarPlugins = [themePlugin, timeGridPlugin, interactionPlugin];
 
 // Display reservations and shared availability in a responsive calendar.
-export function CalendarView({
+export function CalendarView<T extends CalendarReservation>({
   reservations,
   amenities,
+  admin = false,
+  selectedId,
   onSelectTime,
-  disabled,
-  revision,
+  onUnavailable,
+  disabled = false,
+  revision = 0,
   selection,
   draft,
+  draftBookingId,
+  conflictsById,
+  availabilityAmenities,
   onViewReservation,
   controls,
   chips,
 }: {
-  reservations: CalendarReservation[];
+  reservations: T[];
+  admin?: boolean;
+  selectedId?: string;
   amenities: Amenity[];
-  onSelectTime: (selection: SelectedTime) => void;
-  disabled: boolean;
-  revision: number;
-  selection: SelectedTime | null;
-  draft: { title: string; numPeople: number };
-  onViewReservation: (reservation: CalendarReservation) => void;
+  onSelectTime?: (selection: SelectedTime) => void;
+  onUnavailable?: (message: string) => void;
+  disabled?: boolean;
+  revision?: number;
+  selection?: SelectedTime | null;
+  draftBookingId?: string;
+  conflictsById?: ReadonlyMap<string, readonly T[]>;
+  availabilityAmenities?: Amenity[];
+  draft?: { title: string; numPeople: number };
+  onViewReservation: (reservation: T) => void;
   controls: ReactNode;
   chips: ReactNode;
 }) {
@@ -75,23 +88,34 @@ export function CalendarView({
     api[direction]();
     setTitle(api.view.title);
   };
-  const ownEvents = useMemo(
+  const bookableEvents = useMemo(
     () => [
       ...reservationsToCalendarEvents(
         reservations.filter(
-          b =>
-            !amenities.length ||
-            b.amenities.some(a => amenities.includes(a as Amenity)),
+          booking =>
+            booking.id !== draftBookingId &&
+            (!amenities.length ||
+              amenities.some(amenity => booking.amenities.includes(amenity))),
         ),
+      ).map(event =>
+        admin &&
+        availabilityAmenities &&
+        event.extendedProps?.approvalStatus === "approved"
+          ? {
+              ...event,
+              color: COLORS.adminCalendarBooking,
+              contrastColor: COLORS.white,
+            }
+          : event,
       ),
-      ...(selection
+      ...(selection && draft
         ? [
             {
               id: "draft",
               title: draft.title || "New Reservation",
               start: selection.start,
               end: selection.end,
-              color: COLORS.accentSoft,
+              color: COLORS.calendarDraftFill,
               contrastColor: COLORS.accent,
               editable: !disabled,
               extendedProps: {
@@ -102,12 +126,30 @@ export function CalendarView({
           ]
         : []),
     ],
-    [reservations, amenities, selection, draft, disabled],
+    [
+      reservations,
+      amenities,
+      selection,
+      draft,
+      disabled,
+      draftBookingId,
+      admin,
+      availabilityAmenities,
+    ],
   );
 
   // Refetch on navigation or filter change; never reuse another chef's availability.
   const fetchOccupied = useCallback(
     async (range: EventSourceFuncInfo) => {
+      if (admin) {
+        return availabilityEvents(
+          range.startStr,
+          range.endStr,
+          availabilityAmenities ?? [],
+          reservations.filter(booking => booking.id !== draftBookingId),
+          [],
+        );
+      }
       const query = new URLSearchParams({
         start: range.startStr,
         end: range.endStr,
@@ -126,7 +168,7 @@ export function CalendarView({
         periods,
       );
     },
-    [amenities, reservations],
+    [admin, amenities, availabilityAmenities, draftBookingId, reservations],
   );
   // FullCalendar uses source object identity. Editing a draft must not refetch availability.
   const occupiedSource = useMemo(
@@ -134,11 +176,92 @@ export function CalendarView({
     [fetchOccupied],
   );
   const eventSources = useMemo(
-    () => [{ id: "reservations", events: ownEvents }, occupiedSource],
-    [ownEvents, occupiedSource],
+    () => [
+      { id: "reservations", events: bookableEvents },
+      ...((admin ? availabilityAmenities?.length : amenities.length)
+        ? [occupiedSource]
+        : []),
+    ],
+    [
+      bookableEvents,
+      occupiedSource,
+      admin,
+      amenities.length,
+      availabilityAmenities,
+    ],
   );
+  const selectTime = (time: SelectedTime) => {
+    if (disabled || !onSelectTime) return false;
+
+    const start = Date.parse(time.start);
+    const end = Date.parse(time.end);
+    const amenityKey = (availabilityAmenities ?? amenities).join(",");
+    const blocked = calendarRef.current
+      ?.getApi()
+      .getEvents()
+      .some(
+        event =>
+          event.display === "background" &&
+          event.extendedProps.amenityKey === amenityKey &&
+          event.extendedProps.free < event.extendedProps.total &&
+          event.start &&
+          event.end &&
+          event.start.getTime() < end &&
+          event.end.getTime() > start,
+      );
+    if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start)
+      return false;
+    if (start <= Date.now()) {
+      onUnavailable?.("Choose a time in the future.");
+      return false;
+    }
+    if (blocked) {
+      onUnavailable?.(
+        "Choose a time when all selected amenities are available.",
+      );
+      return false;
+    }
+
+    onSelectTime(time);
+    return true;
+  };
+  const moveDraft = ({
+    event,
+    revert,
+  }: {
+    event: { id: string; startStr: string; endStr: string };
+    revert: () => void;
+  }) => {
+    if (
+      event.id !== "draft" ||
+      !selectTime({ start: event.startStr, end: event.endStr })
+    ) {
+      revert();
+    }
+  };
+  const handleEventKey = (key: KeyboardEvent<HTMLDivElement>) => {
+    if (disabled || !(key.target instanceof HTMLElement)) return;
+    const id = key.target.closest<HTMLElement>("[data-reservation-id]")?.dataset
+      .reservationId;
+    if (id === "draft" && (key.key === "ArrowUp" || key.key === "ArrowDown")) {
+      const event = calendarRef.current?.getApi().getEventById(id);
+      if (!event?.start || !event.end) return;
+      key.preventDefault();
+      const offset = key.key === "ArrowUp" ? -1800000 : 1800000;
+      selectTime({
+        start: new Date(event.start.getTime() + offset).toISOString(),
+        end: new Date(event.end.getTime() + offset).toISOString(),
+      });
+    } else if (id && (key.key === "Enter" || key.key === " ")) {
+      const booking = reservations.find(item => item.id === id);
+      if (!booking) return;
+      key.preventDefault();
+      onViewReservation(booking);
+    }
+  };
   const handleSelect = (range: DateSelectInfo) => {
-    if (!disabled) onSelectTime({ start: range.startStr, end: range.endStr });
+    selectTime({ start: range.startStr, end: range.endStr });
+    calendarRef.current?.getApi().unselect();
   };
 
   useEffect(() => {
@@ -158,12 +281,21 @@ export function CalendarView({
     });
     return () => cancelAnimationFrame(frame);
   }, [isMobile]);
+  const adminDraftStart = admin ? selection?.start : undefined;
+  useEffect(() => {
+    if (!adminDraftStart) return;
+    const api = calendarRef.current?.getApi();
+    if (!api) return;
+    const start = new Date(adminDraftStart);
+    if (start < api.view.activeStart || start >= api.view.activeEnd) {
+      api.gotoDate(start);
+      setTitle(api.view.title);
+    }
+  }, [adminDraftStart]);
+
   useEffect(() => {
     calendarRef.current?.getApi().unselect();
-  }, [amenities, revision]);
-  useEffect(() => {
-    calendarRef.current?.getApi().unselect();
-  }, [selection]);
+  }, [amenities, revision, selection]);
   useEffect(() => {
     if (revision) calendarRef.current?.getApi().refetchEvents();
   }, [revision]);
@@ -207,7 +339,7 @@ export function CalendarView({
         </Navigation>
       </ControlRow>
       {chips}
-      {availabilityError && (
+      {availabilityError && amenities.length > 0 && (
         <AvailabilityMessage role="alert">
           Other chefs’ availability could not be loaded. Empty times are not
           confirmed available.
@@ -219,7 +351,10 @@ export function CalendarView({
           </button>
         </AvailabilityMessage>
       )}
-      <CalendarContainer aria-busy={isMobile === null}>
+      <CalendarContainer
+        aria-busy={isMobile === null}
+        onKeyDown={handleEventKey}
+      >
         {isMobile !== null && (
           <Calendar
             ref={calendarRef}
@@ -240,49 +375,61 @@ export function CalendarView({
             slotMaxTime="18:00:00"
             scrollTime="09:00:00"
             slotDuration="00:30:00"
+            slotEventOverlap={admin ? false : undefined}
             slotMinHeight={27}
             slotHeaderInterval="01:00:00"
             slotHeaderFormat={{ hour: "numeric", hour12: true }}
-            slotHeaderContent={({ text, isFirst }) => (
-              <span
-                style={isFirst ? { position: "relative", top: 8 } : undefined}
-              >
-                {text.replace(/(AM|PM)/, " $1")}
-              </span>
-            )}
+            slotHeaderContent={({ text }) => text.replace(/\s*(AM|PM)/, " $1")}
             slotLaneClass="calendar-time-slot"
             slotHeaderClass="calendar-time-label"
             slotHeaderInnerClass="calendar-time-label-inner"
             backgroundEventClass="availability-cell"
             eventClass={({ event }) =>
-              `reservation-block reservation-block--${event.extendedProps.approvalStatus}`
+              [
+                "reservation-block",
+                `reservation-block--${event.extendedProps.approvalStatus}`,
+                admin && "reservation-block--admin",
+                admin &&
+                  availabilityAmenities &&
+                  "reservation-block--admin-editing",
+                event.id === selectedId && "reservation-block--selected",
+              ]
+                .filter(Boolean)
+                .join(" ")
             }
+            columnEventInnerClass="reservation-event-label"
             eventContent={({ event, timeText }) => (
-              <EventContent
-                $short={
-                  !!event.start &&
-                  !!event.end &&
-                  event.end.getTime() - event.start.getTime() <= 1800000
-                }
-              >
+              <EventContent>
                 <strong>{event.title}</strong>
-                <span>{timeText}</span>
-                <span>
+                {event.extendedProps.approvalStatus === "pending" &&
+                  conflictsById?.has(event.id) && (
+                    <span
+                      className="reservation-conflict"
+                      aria-label="Competing reservation"
+                      title="Competing reservation"
+                    >
+                      !
+                    </span>
+                  )}
+                <span className="event-time">{timeText}</span>
+                <span className="event-chef-count">
                   {event.extendedProps.numPeople}{" "}
                   {event.extendedProps.numPeople === 1 ? "chef" : "chefs"}
                 </span>
-                {event.id !== "draft" && (
-                  <EventStatus>
-                    {event.extendedProps.approvalStatus}
-                  </EventStatus>
-                )}
+                {event.id !== "draft" &&
+                  (!admin ||
+                    event.extendedProps.approvalStatus !== "approved") && (
+                    <EventStatus className="event-status">
+                      {event.extendedProps.approvalStatus}
+                    </EventStatus>
+                  )}
               </EventContent>
             )}
             plugins={calendarPlugins}
-            selectable={!disabled}
+            selectable={!!onSelectTime && !disabled}
             dateClick={info => {
               if (!disabled && !info.allDay)
-                onSelectTime({
+                selectTime({
                   start: info.dateStr,
                   end: new Date(info.date.getTime() + 30 * 60000).toISOString(),
                 });
@@ -291,55 +438,29 @@ export function CalendarView({
               const booking = reservations.find(b => b.id === event.id);
               if (booking && !disabled) onViewReservation(booking);
             }}
-            eventDrop={info => {
-              if (info.event.id !== "draft" || disabled) info.revert();
-              else
-                onSelectTime({
-                  start: info.event.startStr,
-                  end: info.event.endStr,
-                });
-            }}
-            eventResize={info => {
-              if (info.event.id !== "draft" || disabled) info.revert();
-              else
-                onSelectTime({
-                  start: info.event.startStr,
-                  end: info.event.endStr,
-                });
-            }}
+            eventDrop={moveDraft}
+            eventResize={moveDraft}
             eventResizableFromStart={true}
             eventDidMount={({ event, el }) => {
               el.tabIndex = 0;
+              el.dataset.reservationId = event.id;
               el.setAttribute("role", "button");
-              el.setAttribute(
-                "aria-label",
-                event.id === "draft"
-                  ? "Move draft reservation. Use up and down arrow keys to change the time."
-                  : `View ${event.title}, ${event.extendedProps.approvalStatus}`,
-              );
-              el.onkeydown = e => {
-                if (disabled) return;
-                if (
-                  event.id === "draft" &&
-                  (e.key === "ArrowUp" || e.key === "ArrowDown")
-                ) {
-                  e.preventDefault();
-                  const offset = e.key === "ArrowUp" ? -1800000 : 1800000;
-                  if (event.start && event.end)
-                    onSelectTime({
-                      start: new Date(
-                        event.start.getTime() + offset,
-                      ).toISOString(),
-                      end: new Date(event.end.getTime() + offset).toISOString(),
-                    });
-                } else if (e.key === "Enter" || e.key === " ") {
-                  const booking = reservations.find(b => b.id === event.id);
-                  if (booking) {
-                    e.preventDefault();
-                    onViewReservation(booking);
-                  }
-                }
-              };
+              if (event.id === "draft") {
+                el.setAttribute(
+                  "aria-label",
+                  "Move draft reservation. Use up and down arrow keys to change the time.",
+                );
+              } else {
+                const time = calendarTimeRangeLabel(
+                  event.startStr,
+                  event.endStr,
+                );
+                const count = event.extendedProps.numPeople;
+                const status = event.extendedProps.approvalStatus;
+                const summary = `${event.title}, ${time}, ${count} ${count === 1 ? "chef" : "chefs"}, ${status}${event.extendedProps.approvalStatus === "pending" && conflictsById?.has(event.id) ? ", competing reservation" : ""}`;
+                el.title = summary;
+                el.setAttribute("aria-label", `View ${summary}`);
+              }
             }}
             backgroundEventDidMount={({ event, el }) => {
               el.title = `${event.extendedProps.free} of ${event.extendedProps.total} selected amenities available`;
@@ -355,7 +476,11 @@ export function CalendarView({
             headerToolbar={false}
             initialView={isMobile ? "timeGridThreeDay" : "timeGridWeek"}
             titleFormat={{ month: "short", day: "numeric", year: "numeric" }}
+            tableClass="calendar-table"
+            tableHeaderClass="calendar-header"
+            slotHeaderDividerClass="calendar-axis-divider"
             dayHeaderClass="calendar-day-cell"
+            dayLaneClass="calendar-day-lane"
             dayHeaderContent={({ date, isToday }) => (
               <DayHeading>
                 <Weekday $today={isToday}>
