@@ -105,10 +105,12 @@ export function AmenityPicker({
   onChange,
   disabled = false,
   dropdownRef,
+  chef = false,
 }: {
   amenities: Amenity[];
   onChange: (amenities: Amenity[]) => void;
   disabled?: boolean;
+  chef?: boolean;
   dropdownRef?: RefObject<HTMLDetailsElement | null>;
 }) {
   const ownRef = useRef<HTMLDetailsElement>(null);
@@ -131,8 +133,20 @@ export function AmenityPicker({
         }
       }}
     >
-      <summary>
-        Amenities <CalendarIcon name="chevron" />
+      <summary
+        style={
+          chef
+            ? { background: COLORS.accent, color: "white", border: 0 }
+            : undefined
+        }
+      >
+        {chef ? (
+          "+ Book amenities"
+        ) : (
+          <>
+            Amenities <CalendarIcon name="chevron" />
+          </>
+        )}
       </summary>
       <fieldset disabled={disabled}>
         <legend>Select amenities</legend>
@@ -155,9 +169,15 @@ export function AmenityPicker({
         <AmenityPickerActions>
           <button
             type="button"
-            onClick={() => onChange(AMENITIES.map(item => item.value))}
+            onClick={() =>
+              onChange(
+                amenities.length === AMENITIES.length
+                  ? []
+                  : AMENITIES.map(item => item.value),
+              )
+            }
           >
-            Select all
+            {amenities.length === AMENITIES.length ? "Clear all" : "Select all"}
           </button>
           <button type="button" onClick={closePicker}>
             Done

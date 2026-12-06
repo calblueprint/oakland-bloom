@@ -21,13 +21,13 @@ export default async function AppShell({
     (account?.email ?? "");
 
   return (
-    <Shell>
+    <Shell data-app-shell>
       <Sidebar
         name={name}
         variant={variant}
         profileAction={<SignOutButton as={ProfileSignOutButton} />}
       />
-      <Content>{children}</Content>
+      <Content data-app-content>{children}</Content>
     </Shell>
   );
 }

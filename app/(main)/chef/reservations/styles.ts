@@ -63,8 +63,6 @@ export const TabButton = styled.button<{ $active: boolean }>`
   cursor: pointer;
 `;
 
-// the page (title, tabs, list), plus the details panel beside it when a card
-// is open. the panel starts level with the title (Figma)
 export const Layout = styled.div<{ $withDetails: boolean }>`
   display: grid;
   grid-template-columns: ${({ $withDetails }) =>

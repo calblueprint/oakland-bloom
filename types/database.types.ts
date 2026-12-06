@@ -882,6 +882,14 @@ export type Database = {
         };
         Returns: string;
       };
+      chef_calendar_conflicts: {
+        Args: Record<PropertyKey, never>;
+        Returns: string[];
+      };
+      edit_chef_reservation: {
+        Args: { p_id: string; p_expected: Json; p_changes: Json };
+        Returns: string;
+      };
       write_admin_reservation: {
         Args: {
           p_id: string;

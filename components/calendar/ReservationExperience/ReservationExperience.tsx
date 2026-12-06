@@ -1,19 +1,20 @@
 "use client";
 
 import type { Amenity, SelectedTime } from "@/lib/bookingRequest";
-import type { CalendarReservation } from "@/types/reservations";
+import type { CalendarChef, CalendarReservation } from "@/types/reservations";
 import type { ReservationContact } from "../ReservationForm/ReservationForm";
-import { useRef, useState } from "react";
-import { nextRequestTime } from "@/lib/calendarTime";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { cancelBookingRequest } from "@/actions/reservations/cancelBookingRequest";
+import { editChefReservation } from "@/actions/reservations/createBookingRequest";
+import { AMENITIES } from "@/lib/bookingRequest";
 import { AmenityPicker, AmenitySelection } from "../AmenityPicker";
 import { CalendarView } from "../CalendarView/CalendarView";
+import { CancelReservationDialog } from "../CancelReservationDialog";
 import { ReservationDetails } from "../ReservationDetails/ReservationDetails";
 import { ReservationForm } from "../ReservationForm/ReservationForm";
 import {
   Experience,
   Instruction,
-  Legend,
-  LegendSwatch,
   Notice,
   Page,
   PageHeader,
@@ -24,21 +25,36 @@ import {
 export function ReservationExperience({
   reservations,
   contact,
+  directory,
+  conflictIds,
 }: {
+  directory: CalendarChef[];
+  conflictIds: string[];
   reservations: CalendarReservation[];
   contact: ReservationContact;
 }) {
+  const validator = useRef<((time: SelectedTime) => boolean) | null>(null);
+  const [editing, setEditing] = useState<CalendarReservation | null>(null);
+  const [cancelling, setCancelling] = useState(false);
   const [amenities, setAmenities] = useState<Amenity[]>([]);
   const [selection, setSelection] = useState<SelectedTime | null>(null);
-  const [manualTime, setManualTime] = useState(false);
+  const [eligible, setEligible] = useState<Amenity[]>([]);
+  const updateEligible = useCallback((items: Amenity[]) => {
+    setEligible(items);
+    if (!items.length) setSelection(null);
+  }, []);
   const [details, setDetails] = useState<CalendarReservation | null>(null);
   const [draft, setDraft] = useState({ title: "", numPeople: 1 });
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState("");
   const [revision, setRevision] = useState(0);
   const picker = useRef<HTMLDetailsElement>(null);
-  const timeButton = useRef<HTMLButtonElement>(null);
-  const chooseTime = (time: SelectedTime, manual = false) => {
+  useEffect(() => {
+    if (!message) return;
+    const timer = setTimeout(() => setMessage(""), 4500);
+    return () => clearTimeout(timer);
+  }, [message]);
+  const chooseTime = (time: SelectedTime) => {
     if (pending) return;
     if (!amenities.length) {
       setMessage("Choose the amenities you want to book, then select a time.");
@@ -47,27 +63,30 @@ export function ReservationExperience({
     }
     setMessage("");
     setDetails(null);
-    if (!selection || manual) setManualTime(manual);
+
     setSelection(time);
   };
   const close = () => {
+    setEditing(null);
+    setCancelling(false);
     setSelection(null);
     setDetails(null);
     setDraft({ title: "", numPeople: 1 });
-    requestAnimationFrame(() => timeButton.current?.focus());
+    requestAnimationFrame(() =>
+      picker.current?.querySelector("summary")?.focus(),
+    );
   };
   const toggle = (amenity: Amenity) =>
     changeAmenities(amenities.filter(item => item !== amenity));
   const changeAmenities = (next: Amenity[]) => {
     if (pending) return;
     setAmenities(next);
-    setSelection(null);
+    if (!next.length) setSelection(null);
     setDetails(null);
-    setDraft({ title: "", numPeople: 1 });
     setMessage("");
   };
   return (
-    <Shell>
+    <Shell data-calendar-role="chef">
       <Page>
         <PageHeader>
           <h1>Open Test Kitchen Reservations</h1>
@@ -76,13 +95,25 @@ export function ReservationExperience({
         <Experience $editing={!!(selection || details)}>
           <Workspace aria-label="Kitchen availability">
             <CalendarView
+              externalConflicts={conflictIds}
+              validator={validator}
+              draftBookingId={selection ? editing?.id : undefined}
               reservations={reservations}
               amenities={amenities}
-              onSelectTime={chooseTime}
+              onSelectTime={amenities.length ? chooseTime : undefined}
+              onEligibleChange={updateEligible}
+              onNavigate={close}
+              onChooseAmenities={() => {
+                if (picker.current) {
+                  picker.current.open = true;
+                  picker.current.querySelector("summary")?.focus();
+                }
+              }}
               onUnavailable={setMessage}
               onViewReservation={reservation => {
                 if (!pending) {
                   setSelection(null);
+                  setEditing(null);
                   setDetails(reservation);
                 }
               }}
@@ -95,6 +126,7 @@ export function ReservationExperience({
                   amenities={amenities}
                   onChange={changeAmenities}
                   disabled={pending}
+                  chef
                   dropdownRef={picker}
                 />
               }
@@ -106,34 +138,33 @@ export function ReservationExperience({
               }
             />
             <Instruction>
-              <button
-                type="button"
-                ref={timeButton}
-                disabled={pending}
-                onClick={() => chooseTime(nextRequestTime(), true)}
-              >
-                Enter a time instead
-              </button>
+              {amenities.length
+                ? "Drag on available time slots to create a reservation."
+                : "Choose amenities, then drag to create a reservation."}
             </Instruction>
-            {amenities.length > 0 && (
-              <Legend>
-                <LegendSwatch $kind="available" />
-                All selected available
-                <LegendSwatch $kind="partial" />
-                At least half available
-                <LegendSwatch $kind="limited" />
-                Fewer than half available
-                <LegendSwatch $kind="unavailable" />
-                Unavailable
-              </Legend>
-            )}
           </Workspace>
           {selection && (
             <ReservationForm
               selection={selection}
-              editingTime={manualTime}
-              onEditingTimeChange={setManualTime}
-              amenities={amenities}
+              directory={directory}
+              validateTime={time => validator.current?.(time) ?? false}
+              edit={
+                editing
+                  ? {
+                      title: editing.title,
+                      numPeople: editing.num_people,
+                      additionalContacts: editing.additional_contacts,
+                    }
+                  : undefined
+              }
+              saveEdit={
+                editing
+                  ? request => editChefReservation(editing, request)
+                  : undefined
+              }
+              editingTime
+              partial={eligible.length < amenities.length}
+              amenities={eligible}
               contact={contact}
               onPendingChange={setPending}
               onCancel={close}
@@ -143,16 +174,57 @@ export function ReservationExperience({
                 close();
                 setRevision(v => v + 1);
                 setMessage(
-                  "Reservation requested. It is pending approval and is not yet confirmed.",
+                  editing
+                    ? "Reservation updated — pending approval"
+                    : "Reservation requested — pending approval",
                 );
               }}
             />
           )}
           {details && (
             <ReservationDetails
+              onEdit={() => {
+                setEditing(details);
+                setSelection({
+                  start: details.start_time,
+                  end: details.end_time,
+                });
+                setAmenities(
+                  AMENITIES.filter(a =>
+                    details.amenities.includes(a.value),
+                  ).map(a => a.value),
+                );
+                setDraft({
+                  title: details.title,
+                  numPeople: details.num_people,
+                });
+                setDetails(null);
+              }}
+              onCancel={() => setCancelling(true)}
               reservation={details}
               contact={contact}
               onClose={close}
+            />
+          )}
+          {details && cancelling && (
+            <CancelReservationDialog
+              busy={pending}
+              onClose={() => setCancelling(false)}
+              onConfirm={async () => {
+                setPending(true);
+                try {
+                  const result = await cancelBookingRequest(details.id);
+                  if (result.error) setMessage(result.error);
+                  else {
+                    close();
+                    setRevision(n => n + 1);
+                    setMessage("Reservation cancelled");
+                  }
+                } finally {
+                  setPending(false);
+                  setCancelling(false);
+                }
+              }}
             />
           )}
         </Experience>

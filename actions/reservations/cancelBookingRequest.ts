@@ -50,6 +50,7 @@ export async function cancelBookingRequest(
     }
 
     revalidatePath("/admin");
+    revalidatePath("/admin/reservations");
     revalidatePath("/chef");
     revalidatePath("/chef/reservations");
     return {};

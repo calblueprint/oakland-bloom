@@ -5,7 +5,14 @@ import type {
   AdminCalendarReservation,
   CalendarChef,
 } from "@/types/reservations";
-import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useTransition,
+} from "react";
 import {
   bookForChef,
   manageAdminReservation,
@@ -14,7 +21,6 @@ import { AMENITIES } from "@/lib/bookingRequest";
 import {
   calendarDateRangeLabel,
   calendarTimeRangeLabel,
-  nextRequestTime,
 } from "@/lib/calendarTime";
 import { groupCompetingReservations } from "@/lib/competingReservations";
 import { IconSvgs } from "@/lib/icons";
@@ -23,6 +29,7 @@ import { AmenityChip } from "../AmenityChip/AmenityChip";
 import { AmenityPicker, AmenitySelection } from "../AmenityPicker";
 import { CalendarIcon } from "../CalendarIcon/CalendarIcon";
 import { CalendarView } from "../CalendarView/CalendarView";
+import { CancelReservationDialog } from "../CancelReservationDialog";
 import {
   Experience,
   Instruction,
@@ -41,6 +48,7 @@ import {
   StatusBadge,
   SubmitError,
 } from "../ReservationForm/styles";
+import { ConflictReview } from "./ConflictReview";
 import {
   AdminCalendarButton,
   AdminCalendarControls,
@@ -71,15 +79,24 @@ export function AdminCalendar({
     | { mode: "edit" | "cancel"; booking: AdminCalendarReservation }
   >();
   const mode = operation?.mode ?? "details";
-  const [openedAt, setOpenedAt] = useState(0);
+  const [eligible, setEligible] = useState<Amenity[]>([]);
+  const updateEligible = useCallback((items: Amenity[]) => {
+    setEligible(items);
+    if (!items.length) setSelection(null);
+  }, []);
   const [saving, setSaving] = useState(false);
   const [submitting, startSubmit] = useTransition();
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
+  useEffect(() => {
+    if (!notice) return;
+    const timer = setTimeout(() => setNotice(""), 4500);
+    return () => clearTimeout(timer);
+  }, [notice]);
   const busy = saving || submitting;
   const workspace = useRef<HTMLElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
-  const confirmation = useRef<HTMLParagraphElement>(null);
+  const validator = useRef<((time: SelectedTime) => boolean) | null>(null);
   const selected = reservations.find(booking => booking.id === selectedId);
 
   const conflictsById = useMemo(
@@ -92,6 +109,7 @@ export function AdminCalendar({
   );
   const editing = operation?.mode === "edit" ? operation.booking : undefined;
   const formOpen = mode === "book" || mode === "edit";
+  const calendarAmenities = formOpen ? formAmenities : amenities;
   const chefOptions =
     editing && !chefs.some(chef => chef.id === editing.chef.id)
       ? [editing.chef, ...chefs]
@@ -104,11 +122,9 @@ export function AdminCalendar({
   const canManage =
     selected &&
     (selected.approval_status === "approved" ||
-      selected.approval_status === "pending") &&
-    Date.parse(selected.start_time) > openedAt;
+      selected.approval_status === "pending");
 
   useEffect(() => {
-    if (mode === "cancel") confirmation.current?.focus();
     if (selectedId && mode === "details") {
       heading.current?.focus({ preventScroll: true });
       heading.current?.scrollIntoView({ block: "nearest" });
@@ -124,15 +140,21 @@ export function AdminCalendar({
     closeDetails();
     setNotice("");
     setOperation({ mode: "book" });
-    setChefId("");
-    setFormAmenities(amenities);
+    setChefId(
+      (chefs.find(chef => chef.name === "John Doe") ?? chefs[0])?.id ?? "",
+    );
+    const resources = amenities.length
+      ? amenities
+      : AMENITIES.map(a => a.value);
+    setAmenities(resources);
+    setFormAmenities(resources);
     setDraft({ title: "", numPeople: 1 });
-    setSelection(nextRequestTime());
+    setSelection(null);
   };
 
   const showReservation = (reservation: AdminCalendarReservation) => {
     setSelectedId(reservation.id);
-    setOpenedAt(Date.now());
+
     setOperation(undefined);
     setReviewingConflicts(false);
     setError("");
@@ -194,23 +216,29 @@ export function AdminCalendar({
   };
 
   return (
-    <Shell>
+    <Shell data-calendar-role="admin">
       <Page>
         <PageHeader>
           <h1>Open Test Kitchen Reservations</h1>
         </PageHeader>
         {notice && <Notice role="status">{notice}</Notice>}
-        <Experience $editing={!!selected || formOpen}>
+        <Experience $editing={!!selected || !!selection}>
           <Workspace ref={workspace} aria-label="Kitchen reservations">
             <CalendarView
               admin
+              validator={validator}
+              onEligibleChange={updateEligible}
+              onNavigate={() => {
+                closeDetails();
+                closeForm();
+              }}
               disabled={busy}
               reservations={reservations}
               conflictsById={conflictsById}
               draftBookingId={editing?.id}
               selection={formOpen ? selection : null}
               draft={draft}
-              availabilityAmenities={formOpen ? formAmenities : undefined}
+              adminBooking={formOpen}
               onSelectTime={
                 formOpen
                   ? time => {
@@ -221,15 +249,23 @@ export function AdminCalendar({
               }
               onUnavailable={setNotice}
               selectedId={selectedId}
-              amenities={amenities}
+              amenities={calendarAmenities}
               onViewReservation={reservation => {
-                if (!formOpen) showReservation(reservation);
+                showReservation(reservation);
+                setSelection(null);
               }}
               controls={
                 <AdminCalendarControls>
                   <AmenityPicker
-                    amenities={formOpen ? formAmenities : amenities}
-                    onChange={formOpen ? setFormAmenities : changeAmenities}
+                    amenities={calendarAmenities}
+                    onChange={
+                      formOpen
+                        ? items => {
+                            setFormAmenities(items);
+                            setAmenities(items);
+                          }
+                        : changeAmenities
+                    }
                     disabled={busy}
                   />
                   <AdminCalendarButton
@@ -244,7 +280,7 @@ export function AdminCalendar({
               }
               chips={
                 <AmenitySelection
-                  amenities={formOpen ? formAmenities : amenities}
+                  amenities={calendarAmenities}
                   onRemove={
                     busy
                       ? undefined
@@ -262,7 +298,7 @@ export function AdminCalendar({
             />
             <Instruction>
               {formOpen
-                ? "Drag on the calendar to choose a date, or enter a time in the form."
+                ? "Drag on available time slots to create a reservation."
                 : "Select a reservation for details, or use Book for chef to create one."}
             </Instruction>
           </Workspace>
@@ -292,16 +328,22 @@ export function AdminCalendar({
                     : bookForChef(details, chefId),
               }}
               editingTime
-              amenities={formAmenities}
+              directory={chefs}
+              validateTime={time => validator.current?.(time) ?? false}
+              partial={eligible.length < formAmenities.length}
+              amenities={eligible}
               contact={contact}
               onSelectionChange={setSelection}
               onDraftChange={setDraft}
               onCancel={closeForm}
               onPendingChange={setSaving}
-              onSuccess={() => {
+              onSuccess={id => {
+                setSelectedId(id);
                 closeForm();
                 setNotice(
-                  editing ? "Reservation updated." : "Reservation booked.",
+                  editing
+                    ? "Reservation updated."
+                    : "Reservation booked for " + contact.name,
                 );
               }}
             />
@@ -335,9 +377,9 @@ export function AdminCalendar({
                   <CalendarIcon name="close" />
                 </IconButton>
               </PanelHeader>
-              {selected.approval_status === "pending" && (
-                <StatusBadge $status="pending">Pending</StatusBadge>
-              )}
+              <StatusBadge $status={selected.approval_status}>
+                {selected.approval_status}
+              </StatusBadge>
               <DetailSection aria-label="Reservation time and guests">
                 <DateLine>
                   <CalendarIcon name="date" />
@@ -407,51 +449,26 @@ export function AdminCalendar({
                     {reviewingConflicts ? "Hide conflicts" : "Review conflicts"}
                   </button>
                   {reviewingConflicts && (
-                    <ul>
-                      {conflicts.map(booking => (
-                        <li key={booking.id}>
-                          <button
-                            type="button"
-                            disabled={busy}
-                            onClick={() => showReservation(booking)}
-                          >
-                            {booking.chef.name} ·{" "}
-                            {calendarTimeRangeLabel(
-                              booking.start_time,
-                              booking.end_time,
-                            )}{" "}
-                            · {booking.approval_status}
-                          </button>
-                        </li>
-                      ))}
-                    </ul>
+                    <ConflictReview
+                      booking={selected}
+                      conflicts={conflictsById}
+                      onClose={() => setReviewingConflicts(false)}
+                      onSuccess={() => {
+                        setReviewingConflicts(false);
+                        closeDetails();
+                        setNotice("Reservation conflict resolved");
+                      }}
+                    />
                   )}
                 </ConflictNotice>
               )}
               <DetailActions aria-label="Reservation management">
                 {mode === "cancel" && canManage ? (
-                  <>
-                    <p ref={confirmation} tabIndex={-1}>
-                      Cancel this reservation?
-                    </p>
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() => {
-                        setOperation(undefined);
-                        setError("");
-                      }}
-                    >
-                      Keep Reservation
-                    </button>
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() => changeStatus("cancel")}
-                    >
-                      {submitting ? "Cancelling…" : "Confirm Cancellation"}
-                    </button>
-                  </>
+                  <CancelReservationDialog
+                    busy={busy}
+                    onClose={() => setOperation(undefined)}
+                    onConfirm={() => changeStatus("cancel")}
+                  />
                 ) : (
                   <>
                     {selected.approval_status === "pending" && (
@@ -459,8 +476,12 @@ export function AdminCalendar({
                         <button
                           className="approve"
                           type="button"
-                          disabled={!canManage || busy || hasApprovedConflict}
-                          onClick={() => changeStatus("approve")}
+                          disabled={!canManage || busy}
+                          onClick={() =>
+                            conflicts.length
+                              ? setReviewingConflicts(true)
+                              : changeStatus("approve")
+                          }
                         >
                           {submitting ? "Approving…" : "Approve Reservation"}
                         </button>

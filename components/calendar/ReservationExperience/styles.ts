@@ -5,6 +5,7 @@ import COLORS from "@/styles/colors";
 import { COMPACT, MOBILE, TABLET, WIDE } from "../breakpoints";
 
 export const Shell = styled.div`
+  overflow-wrap: anywhere;
   color: ${COLORS.ink};
   background: ${COLORS.white};
 
@@ -107,12 +108,17 @@ export const Workspace = styled.section`
 `;
 
 export const Notice = styled.p`
-  padding: 10px 14px;
-  margin-bottom: 20px;
-  border: 1px solid ${COLORS.noticeBorder};
-  border-radius: 8px;
-  background: ${COLORS.tagGreenFill};
-  color: ${COLORS.noticeText};
+  position: fixed;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 50;
+  padding: 12px 20px;
+  margin: 0;
+  border-radius: 10px;
+  background: ${COLORS.ink};
+  color: ${COLORS.white};
+  box-shadow: 0 4px 20px #20201e26;
   font-size: 12px;
   line-height: 1.5;
 `;
@@ -126,6 +132,8 @@ const smallPrint = css`
 
 export const Instruction = styled.p`
   ${smallPrint}
+  text-align:center;
+  color: #8a8a8a;
 
   button {
     border: 0;

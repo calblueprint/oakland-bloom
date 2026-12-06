@@ -11,6 +11,7 @@ export async function manageAdminReservation(
   booking: AdminCalendarReservation,
   operation:
     | { type: "cancel" | "approve" }
+    | { type: "resolve"; decline: string[] }
     | { type: "edit"; details: unknown; chefId: string },
 ): Promise<BookingResult> {
   try {
@@ -18,6 +19,9 @@ export async function manageAdminReservation(
     if (!account?.isAdmin) return { error: "Admin access is required." };
 
     const expected = {
+      ...(operation.type === "resolve"
+        ? { decline: [...operation.decline].sort() }
+        : {}),
       user: booking.chef.id,
       title: booking.title,
       start_time: booking.start_time,
@@ -46,7 +50,11 @@ export async function manageAdminReservation(
         num_people: request.numPeople,
         additional_contacts: request.additionalContacts,
       };
-    } else if (operation.type !== "cancel" && operation.type !== "approve") {
+    } else if (
+      operation.type !== "cancel" &&
+      operation.type !== "approve" &&
+      operation.type !== "resolve"
+    ) {
       return { error: "Choose a reservation action." };
     }
 
@@ -82,7 +90,7 @@ export async function manageAdminReservation(
         case "22023":
           return {
             error:
-              "Only future pending or approved reservations can be changed. Check the reservation time.",
+              "Check the reservation status and details. Choose half-hour slots between 9 AM and 6 PM.",
           };
         default:
           return {
@@ -142,7 +150,7 @@ export async function bookForChef(
         case "22023":
           return {
             error:
-              "Check the reservation details and choose a start time in the future.",
+              "Check the reservation details and choose half-hour slots between 9 AM and 6 PM.",
           };
         default:
           return {
@@ -159,6 +167,7 @@ export async function bookForChef(
 
 function revalidateReservationViews() {
   revalidatePath("/admin");
+  revalidatePath("/admin/reservations");
   revalidatePath("/admin/statistics");
   revalidatePath("/admin/statistics/chefs/[chefId]", "page");
   revalidatePath("/chef");

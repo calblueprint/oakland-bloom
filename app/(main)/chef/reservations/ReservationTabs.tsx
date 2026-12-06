@@ -1,8 +1,9 @@
 "use client";
 
 import type { CalendarReservation } from "@/types/reservations";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Instrument_Sans } from "next/font/google";
+import { useRouter } from "next/navigation";
 import { ReservationCard } from "@/components/ReservationCard/ReservationCard";
 import {
   ReservationDetails,
@@ -35,8 +36,21 @@ export default function ReservationTabs({
   owner: ReservationOwner;
   asOf: number;
 }) {
-  // remembers and selects tab (upcoming is default vs past)
-  const [activeTab, setActiveTab] = useState<"upcoming" | "past">("upcoming");
+  const router = useRouter();
+  useEffect(() => {
+    const refresh = () => {
+      if (document.visibilityState === "visible") router.refresh();
+    };
+    refresh();
+    const timer = window.setInterval(refresh, 15000);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, [router]);
+
+  const [activeTab, setActiveTab] = useState<"upcoming" | "past" | null>(null);
   const [lastInteraction, setLastInteraction] = useState(asOf);
   // the card whose details panel is open, if any
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -67,9 +81,13 @@ export default function ReservationTabs({
   };
 
   const now = Math.max(asOf, lastInteraction);
-  const isPast = activeTab === "past";
+  const hasUpcoming = reservations.some(r => Date.parse(r.end_time) > now);
+  const isPast =
+    activeTab === null
+      ? reservations.length > 0 && !hasUpcoming
+      : activeTab === "past";
   const filteredReservations = reservations
-    .filter(reservation => Date.parse(reservation.end_time) < now === isPast)
+    .filter(reservation => Date.parse(reservation.end_time) <= now === isPast)
     .sort((a, b) =>
       isPast
         ? Date.parse(b.start_time) - Date.parse(a.start_time)
@@ -82,13 +100,11 @@ export default function ReservationTabs({
   return (
     // makes sure all the elements inherit the same instrument sans font
     <PageContainer className={instrumentSans.className}>
+      <PageTitle>Your Reservations</PageTitle>
+      <PageSubtitle>View and manage your kitchen reservations.</PageSubtitle>
+
       <Layout $withDetails={!!selected}>
         <ListColumn>
-          <PageTitle>Your Reservations</PageTitle>
-          <PageSubtitle>
-            View and manage your kitchen reservations.
-          </PageSubtitle>
-
           <TabContainer>
             <TabButton
               type="button"
@@ -114,9 +130,11 @@ export default function ReservationTabs({
 
           {filteredReservations.length === 0 ? (
             <p>
-              {activeTab === "upcoming"
-                ? "You don't have any upcoming reservations."
-                : "You don't have any past reservations."}
+              {!reservations.length
+                ? "You don't have any reservations yet."
+                : !isPast
+                  ? "You don't have any upcoming reservations."
+                  : "You don't have any past reservations."}
             </p>
           ) : (
             <ReservationList>

@@ -39,3 +39,15 @@ export function groupCompetingReservations<T extends CalendarReservation>(
   }
   return byId;
 }
+
+export function competingGroup<T extends CalendarReservation>(
+  booking: T,
+  conflicts: ReadonlyMap<string, readonly T[]>,
+): T[] {
+  const group = new Map([[booking.id, booking]]);
+  for (const record of group.values())
+    for (const item of conflicts.get(record.id) ?? []) group.set(item.id, item);
+  return [...group.values()].sort(
+    (a, b) => Date.parse(a.start_time) - Date.parse(b.start_time),
+  );
+}
