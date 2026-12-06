@@ -1,7 +1,8 @@
 import { Temporal } from "temporal-polyfill";
 import { CALENDAR_TIME_ZONE } from "@/lib/calendarTime";
 
-// helpers for the /admin/statistics month state, with no database access.
+// helpers for the statistics pages' month state (/admin/statistics and
+// /chef/statistics), with no database access.
 // the selected month lives in ?month=YYYY-MM
 
 // how far back the month dropdown and the previous button go

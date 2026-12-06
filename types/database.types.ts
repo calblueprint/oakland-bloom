@@ -1017,7 +1017,7 @@ export type Database = {
         }[];
       };
       get_monthly_usage_by_chef: {
-        Args: { p_from: string; p_to: string };
+        Args: { p_chef?: string; p_from: string; p_to: string };
         Returns: {
           chef_id: string;
           chef_name: string;

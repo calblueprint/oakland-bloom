@@ -6,6 +6,19 @@ import {
   getMonthlyUsageByChef,
   getUsageByAmenity,
 } from "@/actions/supabase/queries/usageStatistics";
+import AmenityHours from "@/components/statistics/AmenityHours";
+import MonthControl from "@/components/statistics/MonthControl";
+import MonthlyHoursChart from "@/components/statistics/MonthlyHoursChart";
+import StatCards from "@/components/statistics/StatCards";
+import {
+  ChartRow,
+  Header,
+  HeaderRow,
+  Page,
+  Sections,
+  Subtitle,
+  Title,
+} from "@/components/statistics/styles";
 import {
   CHART_MONTHS,
   chartMonths,
@@ -15,19 +28,6 @@ import {
   monthRange,
   parseMonth,
 } from "@/lib/admin/statisticsView";
-import AmenityHours from "./AmenityHours";
-import MonthControl from "./MonthControl";
-import MonthlyHoursChart from "./MonthlyHoursChart";
-import StatCards from "./StatCards";
-import {
-  ChartRow,
-  Header,
-  HeaderRow,
-  Page,
-  Sections,
-  Subtitle,
-  Title,
-} from "./styles";
 import TopChefs from "./TopChefs";
 
 const instrumentSans = Instrument_Sans({

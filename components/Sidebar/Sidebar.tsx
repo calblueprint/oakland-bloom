@@ -89,7 +89,7 @@ const adminNav: NavItem[] = [
   },
 ];
 
-// Figma (chef): node 817-4124. "/chef/statistics" doesn't exist yet
+// Figma (chef): node 817-4124
 const chefNav: NavItem[] = [
   { label: "Home", href: "/chef", icon: homeIcon },
   {

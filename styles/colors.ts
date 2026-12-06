@@ -88,6 +88,7 @@ const COLORS = {
   badgePendingFill: "#F1EBFF",
   badgePendingBorder: "#DED0FA",
   badgePendingText: "#7042B5",
+  tabDivider: "#E0E0E0",
   avatarInitials: "#999999",
 
   // usage statistics charts (free hours, paid hours, empty bar)

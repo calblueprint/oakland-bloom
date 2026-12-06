@@ -366,7 +366,7 @@ export const Bar = styled.div<{ $pct: number; $split: boolean }>`
 `;
 
 export const BarPart = styled.div<{ $hours: number; $paid?: boolean }>`
-  flex: ${({ $hours }) => $hours} 0 0;
+  flex: ${({ $hours }) => $hours * 100} 0 0;
   background: ${({ $paid }) => ($paid ? COLORS.chartPaid : COLORS.chartFree)};
 `;
 
@@ -476,6 +476,74 @@ export const ChefHours = styled.span`
 
   svg {
     color: ${COLORS.heading};
+  }
+`;
+
+// by chef: search and month control above one card per chef
+
+export const Toolbar = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+`;
+
+export const SearchBox = styled.label`
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 0.75rem;
+  max-width: 24.25rem;
+  padding: 0.5rem 1rem;
+  border: 1px solid ${COLORS.divider};
+  border-radius: 0.625rem;
+  background: ${COLORS.white};
+
+  &:focus-within {
+    outline: 2px solid ${COLORS.accent};
+    outline-offset: 2px;
+  }
+
+  svg {
+    flex-shrink: 0;
+    width: 1rem;
+    height: 1rem;
+  }
+`;
+
+export const SearchInput = styled.input`
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  font: inherit;
+  font-size: 1rem;
+  line-height: 1.5rem;
+  color: ${COLORS.ink};
+
+  &::placeholder {
+    color: ${COLORS.muted};
+  }
+`;
+
+// a bordered top chefs row. the bar starts 230px in, as in the design
+export const ChefCard = styled(ChefRow)`
+  grid-template-columns: 11.375rem minmax(0, 1fr) auto;
+  padding: 1.5rem 2rem;
+  border: 1px solid ${COLORS.divider};
+  border-radius: 0.625rem;
+  background: ${COLORS.white};
+
+  > :first-child {
+    font-weight: 600;
+  }
+
+  @media (max-width: ${SIDEBAR_BREAKPOINT}) {
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding: 1.25rem;
   }
 `;
 

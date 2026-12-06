@@ -23,7 +23,7 @@ import { calendarTimeRangeLabel, formatCalendarDate } from "@/lib/calendarTime";
 import { IconSvgs, statusIcon } from "@/lib/icons";
 import { SessionCardBox } from "./styles";
 
-// the chevron is only decoration here, as asked: sessions have no panel
+// the chevron is decoration only: sessions have no details panel
 export default function SessionCard({ session }: { session: ChefSession }) {
   const start = session.start_time;
 
