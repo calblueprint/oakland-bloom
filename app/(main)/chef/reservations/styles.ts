@@ -11,58 +11,57 @@ export const PageContainer = styled.main`
   margin: 0 auto;
 
   /* top & bottom padding; left and right padding; bottom padding */
-  padding: 24px 0 32px;
+  padding: 3rem 2rem 2rem;
 
   @media (max-width: 600px) {
-    padding: 0 0 1rem;
+    padding: 1rem;
   }
 `;
 
 // styles the Your Reservations text box
 export const PageTitle = styled.h1`
-  margin: 0 0 16px;
-  font-size: 30px;
-  font-weight: 500;
-  line-height: 24px;
-  letter-spacing: -0.3px;
-  color: ${COLORS.ink};
+  font-size: 1.75rem;
+  font-weight: 600;
+  color: ${COLORS.text};
+  margin-bottom: 0.8rem;
 `;
 
 // styles the View and manage reservations text box
 export const PageSubtitle = styled.p`
-  margin: 0 0 32px;
-  font-size: 16px;
-  line-height: 24px;
-  color: ${COLORS.heading};
+  font-size: 0.875rem;
+  color: ${COLORS.muted};
+  margin-bottom: 2rem;
 `;
 
 // for "Upcoming" VS "Past" reservation tabs
 export const TabContainer = styled.div`
   display: flex;
-  border-bottom: 0.5px solid ${COLORS.divider};
+  gap: 1.5rem;
+  border-bottom: 1px solid ${COLORS.tabDivider};
   margin-bottom: 1rem;
 `;
 
 // controls how tab's appearance changes when highlighted VS not
 export const TabButton = styled.button<{ $active: boolean }>`
   /* top & bottom padding; left and right padding; bottom padding */
-  padding: 16px 24px;
+  padding: 0.75rem 1rem 1rem;
 
   background: transparent;
   border: none;
-  border-bottom: 1px solid
+  border-bottom: 2px solid
     ${({ $active }) => ($active ? COLORS.accent : "transparent")};
 
   color: ${({ $active }) => ($active ? COLORS.text : COLORS.muted)};
 
-  font-size: 15px;
-  line-height: 20px;
+  font-size: 0.95rem;
   font-family: inherit;
-  font-weight: 500;
+  font-weight: ${({ $active }) => ($active ? "500" : "300")};
 
   cursor: pointer;
 `;
 
+// the page (title, tabs, list), plus the details panel beside it when a card
+// is open. the panel starts level with the title (Figma)
 export const Layout = styled.div<{ $withDetails: boolean }>`
   display: grid;
   grid-template-columns: ${({ $withDetails }) =>

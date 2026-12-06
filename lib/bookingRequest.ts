@@ -1,6 +1,6 @@
 export const AMENITIES = [
   { value: "bar_prep_table", label: "Bar Prep Table" },
-  { value: "salad_bar_table", label: "Salad Bar Prep Table" },
+  { value: "salad_bar_table", label: "Salad Bar Table" },
   { value: "oven", label: "Oven" },
 ] as const;
 
@@ -39,8 +39,8 @@ export function validateBookingRequest(
   >;
   const errors: BookingErrors = {};
   const title = typeof value.title === "string" ? value.title.trim() : "";
-  if (!title || title.length > 80)
-    errors.title = "Enter a title between 1 and 80 characters.";
+  if (!title || title.length > 120)
+    errors.title = "Enter a title between 1 and 120 characters.";
   const allowed = AMENITIES.map(a => a.value as string);
   if (
     !Array.isArray(value.amenities) ||
@@ -54,9 +54,9 @@ export function validateBookingRequest(
     typeof value.numPeople !== "number" ||
     !Number.isInteger(value.numPeople) ||
     value.numPeople < 1 ||
-    value.numPeople > 20
+    value.numPeople > 2147483647
   )
-    errors.numPeople = "Enter a whole number of chefs between 1 and 20.";
+    errors.numPeople = "Enter a positive whole number of chefs.";
   const start = typeof value.start === "string" ? value.start : "";
   const end = typeof value.end === "string" ? value.end : "";
   const offset = /(Z|[+-]\d{2}:\d{2})$/i;
@@ -70,6 +70,8 @@ export function validateBookingRequest(
   ) {
     errors.time = "Choose a valid time range of up to 42 days.";
   }
+  // The database requires a future start for new requests, while allowing
+  // retries of saved requests whose start time has since passed.
   const emails = value.additionalContacts;
   if (
     !Array.isArray(emails) ||

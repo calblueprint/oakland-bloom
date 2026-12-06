@@ -83,8 +83,7 @@ export const Panel = styled.aside`
   ${FieldLabel} {
     margin-top: 6px;
   }
-  input,
-  select {
+  input {
     width: 100%;
     min-width: 0;
     height: 36px;
@@ -94,9 +93,6 @@ export const Panel = styled.aside`
     background: ${COLORS.white};
     color: ${COLORS.text};
     font-size: 12px;
-  }
-  select {
-    border-radius: 999px;
   }
   input::placeholder {
     color: ${COLORS.calendarPlaceholder};
@@ -315,47 +311,4 @@ export const ContactAvatar = styled.span`
   background: ${COLORS.avatarFill};
   color: ${COLORS.avatarText};
   font-size: 11px;
-`;
-
-export const EditTimeButton = styled(DateLine).attrs({ as: "button" })`
-  width: 100%;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: inherit;
-  text-align: left;
-
-  > :last-child {
-    margin-left: auto;
-    transform: rotate(-90deg);
-  }
-
-  &[aria-expanded="true"] > :last-child {
-    transform: rotate(90deg);
-  }
-`;
-
-export const EditableAmenities = styled.fieldset`
-  margin: 0;
-  padding: 0;
-
-  legend {
-    margin-bottom: 4px;
-    font-size: 12px;
-    font-weight: 600;
-  }
-
-  && label {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin: 0;
-    font-weight: 400;
-  }
-
-  && input {
-    width: 16px;
-    height: 16px;
-    accent-color: ${COLORS.calendarGreen};
-  }
 `;
