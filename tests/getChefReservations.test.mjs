@@ -19,7 +19,6 @@ registerHooks({
         "@/lib/supabase/getUser",
         "@/lib/supabase/server",
         "@/lib/supabase/admin",
-        "@/actions/supabase/queries/account",
       ].includes(specifier)
     ) {
       return {
@@ -37,7 +36,7 @@ registerHooks({
   },
 });
 
-const { getAllReservations, getChefReservations } =
+const { getAdminReservation, getAdminReservations, getChefReservations } =
   await import("../actions/supabase/queries/reservations.ts");
 let responseRows = [];
 let databaseError = false;
@@ -170,61 +169,72 @@ await test("reservation query using simulated verified sessions", async t => {
   });
 });
 
-await test("admin reservation query", async t => {
+await test("admin reservation queries", async t => {
   const originalFetchForAdmin = globalThis.fetch;
   const adminRequests = [];
-  let rows = [];
+  let bookingRows = [];
+  const ownerRows = [
+    { userid: "chef-1", email: "chef@example.com", phone: "5105550100" },
+  ];
   globalThis.fetch = async input => {
     const url = new URL(
       typeof input === "string" ? input : (input.url ?? input.toString()),
     );
     adminRequests.push(url);
-    return new Response(JSON.stringify(rows), {
+    const body = url.pathname.endsWith("/users") ? ownerRows : bookingRows;
+    return new Response(JSON.stringify(body), {
       status: 200,
       headers: { "Content-Type": "application/json" },
     });
   };
   t.after(() => {
     globalThis.fetch = originalFetchForAdmin;
-    authState.account = null;
   });
 
+  const booking = expectedReservations[0];
+  const withOwner = {
+    ...booking,
+    owner: { email: "chef@example.com", phone: "5105550100" },
+  };
+
   await t.test(
-    "refuses anyone who isn't an admin, before querying",
+    "lists upcoming bookings with their owners, hiding cancelled ones",
     async () => {
-      for (const account of [null, { isAdmin: false }]) {
-        authState.account = account;
-        await assert.rejects(getAllReservations(), /Only admins/);
-      }
-      assert.equal(authState.adminClientCalls, 0);
-      assert.equal(adminRequests.length, 0);
+      bookingRows = [
+        { ...booking, user: "chef-1" },
+        { ...booking, id: "no-owner-row", user: "missing-chef" },
+      ];
+      assert.deepEqual(await getAdminReservations(), [
+        withOwner,
+        { ...booking, id: "no-owner-row", owner: { email: "", phone: "" } },
+      ]);
+      const url = adminRequests.find(u =>
+        u.pathname.endsWith("/booking_event"),
+      );
+      assert.equal(
+        url.searchParams.get("approval_status"),
+        "in.(pending,approved,denied)",
+      );
+      assert.match(url.searchParams.get("end_time"), /^gte\./);
+      assert.equal(url.searchParams.get("user"), null);
     },
   );
 
   await t.test(
-    "reads every chef's bookings, hides cancelled ones, and flattens the owner",
+    "loads one booking by id, past or upcoming, for statistics links",
     async () => {
-      authState.account = { isAdmin: true };
-      const booking = expectedReservations[0];
-      rows = [
-        {
-          ...booking,
-          owner: { email: "chef@example.com", phone: "5105550100" },
-        },
-        { ...booking, id: "no-owner-row", owner: null },
-      ];
-      assert.deepEqual(await getAllReservations(), [
-        {
-          ...booking,
-          owner: { email: "chef@example.com", phone: "5105550100" },
-        },
-        { ...booking, id: "no-owner-row", owner: { email: "", phone: "" } },
-      ]);
-      const url = adminRequests.at(-1);
+      adminRequests.length = 0;
+      bookingRows = { ...booking, user: "chef-1" };
+      assert.deepEqual(await getAdminReservation(booking.id), withOwner);
+      const url = adminRequests[0];
       assert.equal(url.pathname, "/rest/v1/booking_event");
-      assert.equal(url.searchParams.get("approval_status"), "neq.cancelled");
-      assert.equal(url.searchParams.get("user"), null);
-      assert.match(url.searchParams.get("select"), /owner:users/);
+      assert.equal(url.searchParams.get("id"), `eq.${booking.id}`);
+      assert.equal(url.searchParams.get("end_time"), null);
     },
   );
+
+  await t.test("returns null for a missing or cancelled booking", async () => {
+    bookingRows = null;
+    assert.equal(await getAdminReservation(booking.id), null);
+  });
 });

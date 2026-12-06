@@ -4,14 +4,13 @@ import type {
   CalendarReservation,
   OccupiedPeriod,
 } from "@/types/reservations";
-import { getAccount } from "@/actions/supabase/queries/account";
 import { isValidCalendarRange } from "@/lib/calendarRange";
 import { getSupabaseAdminClient } from "@/lib/supabase/admin";
 import { getCurrentUser } from "@/lib/supabase/getUser";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
 
-// reads for the booking_event table, kept together so the columns chefs can
-// see are decided in one place
+// reads for the booking_event table, kept together so the columns chefs and
+// admins can see are decided in one place
 
 /** The signed-in chef's own bookings, oldest first, using their auth cookies. */
 export async function getChefReservations(): Promise<CalendarReservation[]> {
@@ -37,31 +36,74 @@ export async function getChefReservations(): Promise<CalendarReservation[]> {
   return data ?? [];
 }
 
-/** Every chef's bookings with their contact details, for admins only. */
-export async function getAllReservations(): Promise<AdminReservation[]> {
-  // RLS only lets chefs read their own bookings and user rows, so this reads
-  // with the service role. check the caller here rather than trusting the page
-  const account = await getAccount();
-  if (!account?.isAdmin) throw new Error("Only admins can view reservations.");
+const ADMIN_RESERVATION_COLUMNS =
+  'id, title, amenities, amenity, start_time, end_time, num_people, approval_status, additional_contacts, "user"';
 
-  const supabase = getSupabaseAdminClient();
-  const { data, error } = await supabase
+// every chef's pending, approved and denied bookings that haven't ended yet,
+// soonest first, with the owner's email and phone. RLS only lets users read
+// their own rows, so this uses the service role. call it only after checking
+// the caller is an admin
+export async function getAdminReservations(): Promise<AdminReservation[]> {
+  const bookingsResult = await getSupabaseAdminClient()
     .from("booking_event")
-    .select(
-      "id, title, amenities, amenity, start_time, end_time, num_people, approval_status, additional_contacts, owner:users!booking_event_user_fkey(email, phone)",
-    )
-    // withdrawn requests aren't shown anywhere, same as on the chef side
-    .neq("approval_status", "cancelled")
+    .select(ADMIN_RESERVATION_COLUMNS)
+    .in("approval_status", ["pending", "approved", "denied"])
+    .gte("end_time", new Date().toISOString())
     .order("start_time", { ascending: true })
     .order("id", { ascending: true });
-
-  if (error) {
-    throw new Error("Unable to load reservations.", { cause: error });
+  if (bookingsResult.error) {
+    throw new Error("Unable to load reservations.", {
+      cause: bookingsResult.error,
+    });
   }
-  return (data ?? []).map(({ owner, ...reservation }) => ({
-    ...reservation,
-    owner: { email: owner?.email ?? "", phone: owner?.phone ?? "" },
-  }));
+  return withOwners(bookingsResult.data);
+}
+
+// one booking by id, past or upcoming, for links from usage statistics.
+// null if it doesn't exist or was cancelled. same admin-only rule as above
+export async function getAdminReservation(
+  id: string,
+): Promise<AdminReservation | null> {
+  const bookingResult = await getSupabaseAdminClient()
+    .from("booking_event")
+    .select(ADMIN_RESERVATION_COLUMNS)
+    .eq("id", id)
+    .in("approval_status", ["pending", "approved", "denied"])
+    .maybeSingle();
+  if (bookingResult.error) {
+    throw new Error("Unable to load reservation.", {
+      cause: bookingResult.error,
+    });
+  }
+  if (!bookingResult.data) return null;
+  const [reservation] = await withOwners([bookingResult.data]);
+  return reservation;
+}
+
+// adds each booking owner's email and phone, looked up in one query
+async function withOwners<
+  Row extends Omit<AdminReservation, "owner"> & { user: string },
+>(rows: Row[]): Promise<AdminReservation[]> {
+  if (rows.length === 0) return [];
+
+  const usersResult = await getSupabaseAdminClient()
+    .from("users")
+    .select("userid, email, phone")
+    .in("userid", [...new Set(rows.map(row => row.user))]);
+  if (usersResult.error) {
+    throw new Error("Unable to load reservation owners.", {
+      cause: usersResult.error,
+    });
+  }
+
+  const owners = new Map(usersResult.data.map(user => [user.userid, user]));
+  return rows.map(({ user, ...reservation }) => {
+    const owner = owners.get(user);
+    return {
+      ...reservation,
+      owner: { email: owner?.email ?? "", phone: owner?.phone ?? "" },
+    };
+  });
 }
 
 /** Other chefs' approved bookings in a range, as amenity + times only. */
