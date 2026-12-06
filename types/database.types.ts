@@ -884,6 +884,10 @@ export type Database = {
         Args: { actor_id: string; chef_id: string };
         Returns: Json;
       };
+      set_admin_reservation_status: {
+        Args: { p_id: string; p_status: string };
+        Returns: string;
+      };
       set_wa_staff_takeover: {
         Args: { actor_id: string; chef_id: string; takeover: boolean };
         Returns: Json;
