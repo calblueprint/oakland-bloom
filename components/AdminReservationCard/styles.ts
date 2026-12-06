@@ -102,6 +102,8 @@ const ActionButton = styled.button`
 
   white-space: nowrap;
   cursor: pointer;
+  /* makes border color change smoothly rather than abruptly */
+  transition: border-color 0.15s ease;
 
   svg {
     width: 11px;
@@ -120,6 +122,10 @@ export const ApproveButton = styled(ActionButton)`
   color: ${COLORS.badgeApprovedText};
   background-color: ${COLORS.badgeApprovedFill};
   border: 1px solid ${COLORS.badgeApprovedBorder};
+
+  &:hover {
+    border-color: ${COLORS.badgeApprovedText};
+  }
 `;
 
 // pink deny request button
@@ -127,6 +133,10 @@ export const DenyButton = styled(ActionButton)`
   color: ${COLORS.badgeDeniedText};
   background-color: ${COLORS.badgeDeniedFill};
   border: 1px solid ${COLORS.badgeDeniedBorder};
+
+  &:hover {
+    border-color: ${COLORS.badgeDeniedText};
+  }
 `;
 
 // opens the reservation details panel
