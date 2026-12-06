@@ -19,14 +19,25 @@ import {
 
 type ReservationStatus = "pending" | "approved" | "denied";
 
+const TABS: readonly ReservationStatus[] = ["pending", "approved", "denied"];
+
 export default function ReservationTabs({
   reservations: initialReservations,
+  initialId,
 }: {
   reservations: AdminReservation[];
+  // a reservation to open on arrival, from ?reservation=<id>
+  initialId: string | null;
 }) {
-  const [activeTab, setActiveTab] = useState<ReservationStatus>("pending");
+  // start on the linked reservation's tab so its card and panel are showing
+  const linked = initialReservations.find(r => r.id === initialId);
+  const [activeTab, setActiveTab] = useState<ReservationStatus>(
+    TABS.find(tab => tab === linked?.approval_status) ?? "pending",
+  );
   const [reservations, setReservations] = useState(initialReservations);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(
+    linked ? linked.id : null,
+  );
   const filteredReservations = reservations.filter(
     reservation => reservation.approval_status === activeTab,
   );
@@ -40,6 +51,8 @@ export default function ReservationTabs({
     setActiveTab(tab);
     setSelectedId(null);
   };
+  // only moves the card on this screen; nothing is saved yet. saving
+  // approvals is in the admin calendar PR (#30)
   const handleStatusChange = (id: string, status: "approved" | "denied") => {
     setReservations(currentReservations =>
       currentReservations.map(reservation =>
