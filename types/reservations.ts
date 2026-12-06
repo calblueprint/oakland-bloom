@@ -22,3 +22,11 @@ export type OccupiedPeriod = {
   start_time: string;
   end_time: string;
 };
+
+// what the admin reservations page shows: a booking plus how to reach its chef
+export type AdminReservation = CalendarReservation & {
+  owner: {
+    email: string;
+    phone: string;
+  };
+};

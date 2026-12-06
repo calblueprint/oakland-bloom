@@ -37,6 +37,7 @@ import {
   withMonth,
 } from "@/lib/admin/statisticsView";
 import { IconSvgs } from "@/lib/icons";
+import { reservationHref } from "@/lib/reservationLink";
 
 const instrumentSans = Instrument_Sans({
   subsets: ["latin"],
@@ -121,7 +122,11 @@ export default async function ChefUsagePage({
         ) : (
           <SessionList>
             {sessions.map(session => (
-              <SessionCard key={session.id} session={session} />
+              <SessionCard
+                key={session.id}
+                session={session}
+                href={reservationHref("/admin/reservations", session.id)}
+              />
             ))}
           </SessionList>
         )}

@@ -1,9 +1,9 @@
 "use client";
 
+import type { AdminReservation } from "@/types/reservations";
 import { useState } from "react";
 import { AdminReservationCard } from "@/components/AdminReservationCard/AdminReservationCard";
 import { AdminReservationDetails } from "@/components/AdminReservationDetails/AdminReservationDetails";
-import { mockReservations } from "./mockReservations";
 import {
   AdminReservationList,
   EmptyState,
@@ -19,10 +19,25 @@ import {
 
 type ReservationStatus = "pending" | "approved" | "denied";
 
-export default function ReservationTabs() {
-  const [activeTab, setActiveTab] = useState<ReservationStatus>("pending");
-  const [reservations, setReservations] = useState(mockReservations);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+const TABS: readonly ReservationStatus[] = ["pending", "approved", "denied"];
+
+export default function ReservationTabs({
+  reservations: initialReservations,
+  initialId,
+}: {
+  reservations: AdminReservation[];
+  // a reservation to open on arrival, from ?reservation=<id>
+  initialId: string | null;
+}) {
+  // start on the linked reservation's tab so its card and panel are showing
+  const linked = initialReservations.find(r => r.id === initialId);
+  const [activeTab, setActiveTab] = useState<ReservationStatus>(
+    TABS.find(tab => tab === linked?.approval_status) ?? "pending",
+  );
+  const [reservations, setReservations] = useState(initialReservations);
+  const [selectedId, setSelectedId] = useState<string | null>(
+    linked ? linked.id : null,
+  );
   const filteredReservations = reservations.filter(
     reservation => reservation.approval_status === activeTab,
   );
@@ -36,6 +51,8 @@ export default function ReservationTabs() {
     setActiveTab(tab);
     setSelectedId(null);
   };
+  // only moves the card on this screen; nothing is saved yet. saving
+  // approvals is in the admin calendar PR (#30)
   const handleStatusChange = (id: string, status: "approved" | "denied") => {
     setReservations(currentReservations =>
       currentReservations.map(reservation =>

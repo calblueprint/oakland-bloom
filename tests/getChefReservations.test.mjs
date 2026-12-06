@@ -15,7 +15,12 @@ import {
 registerHooks({
   resolve(specifier, context, nextResolve) {
     if (
-      ["@/lib/supabase/getUser", "@/lib/supabase/server"].includes(specifier)
+      [
+        "@/lib/supabase/getUser",
+        "@/lib/supabase/server",
+        "@/lib/supabase/admin",
+        "@/actions/supabase/queries/account",
+      ].includes(specifier)
     ) {
       return {
         url: new URL("./fixtures/reservationAuth.mjs", import.meta.url).href,
@@ -32,7 +37,7 @@ registerHooks({
   },
 });
 
-const { getChefReservations } =
+const { getAllReservations, getChefReservations } =
   await import("../actions/supabase/queries/reservations.ts");
 let responseRows = [];
 let databaseError = false;
@@ -59,6 +64,10 @@ globalThis.fetch = async input => {
 authState.client = createClient(
   "https://reservations.example.invalid",
   "test-publishable-key",
+);
+authState.adminClient = createClient(
+  "https://reservations.example.invalid",
+  "test-service-role-key",
 );
 
 await test("reservation query using simulated verified sessions", async t => {
@@ -159,4 +168,63 @@ await test("reservation query using simulated verified sessions", async t => {
       return true;
     });
   });
+});
+
+await test("admin reservation query", async t => {
+  const originalFetchForAdmin = globalThis.fetch;
+  const adminRequests = [];
+  let rows = [];
+  globalThis.fetch = async input => {
+    const url = new URL(
+      typeof input === "string" ? input : (input.url ?? input.toString()),
+    );
+    adminRequests.push(url);
+    return new Response(JSON.stringify(rows), {
+      status: 200,
+      headers: { "Content-Type": "application/json" },
+    });
+  };
+  t.after(() => {
+    globalThis.fetch = originalFetchForAdmin;
+    authState.account = null;
+  });
+
+  await t.test(
+    "refuses anyone who isn't an admin, before querying",
+    async () => {
+      for (const account of [null, { isAdmin: false }]) {
+        authState.account = account;
+        await assert.rejects(getAllReservations(), /Only admins/);
+      }
+      assert.equal(authState.adminClientCalls, 0);
+      assert.equal(adminRequests.length, 0);
+    },
+  );
+
+  await t.test(
+    "reads every chef's bookings, hides cancelled ones, and flattens the owner",
+    async () => {
+      authState.account = { isAdmin: true };
+      const booking = expectedReservations[0];
+      rows = [
+        {
+          ...booking,
+          owner: { email: "chef@example.com", phone: "5105550100" },
+        },
+        { ...booking, id: "no-owner-row", owner: null },
+      ];
+      assert.deepEqual(await getAllReservations(), [
+        {
+          ...booking,
+          owner: { email: "chef@example.com", phone: "5105550100" },
+        },
+        { ...booking, id: "no-owner-row", owner: { email: "", phone: "" } },
+      ]);
+      const url = adminRequests.at(-1);
+      assert.equal(url.pathname, "/rest/v1/booking_event");
+      assert.equal(url.searchParams.get("approval_status"), "neq.cancelled");
+      assert.equal(url.searchParams.get("user"), null);
+      assert.match(url.searchParams.get("select"), /owner:users/);
+    },
+  );
 });

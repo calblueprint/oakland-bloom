@@ -29,14 +29,23 @@ const instrumentSans = Instrument_Sans({
 export default function ReservationTabs({
   reservations,
   owner,
+  initialId,
 }: {
   reservations: CalendarReservation[];
   owner: ReservationOwner;
+  // a reservation to open on arrival, from ?reservation=<id>
+  initialId: string | null;
 }) {
-  // remembers and selects tab (upcoming is default vs past)
-  const [activeTab, setActiveTab] = useState<"upcoming" | "past">("upcoming");
+  const linked = reservations.find(r => r.id === initialId);
+  // remembers and selects tab (upcoming is default vs past). a linked
+  // reservation that has ended opens on past, so its card is showing
+  const [activeTab, setActiveTab] = useState<"upcoming" | "past">(() =>
+    linked && new Date(linked.end_time) < new Date() ? "past" : "upcoming",
+  );
   // the card whose details panel is open, if any
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(
+    linked ? linked.id : null,
+  );
 
   // put focus back on the card that opened the panel
   const closeDetails = useCallback(() => {
