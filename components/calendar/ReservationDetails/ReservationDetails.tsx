@@ -21,22 +21,13 @@ export function ReservationDetails({
   reservation,
   contact,
   onClose,
-  onEdit,
-  onCancel,
 }: {
   reservation: CalendarReservation;
   contact: ReservationContact;
   onClose: () => void;
-  onEdit: () => void;
-  onCancel: () => void;
 }) {
   return (
-    <DetailsPanel
-      onKeyDown={e => {
-        if (e.key === "Escape") onClose();
-      }}
-      aria-label="Reservation details"
-    >
+    <DetailsPanel aria-label="Reservation details">
       <PanelHeader>
         <h2>Reservation Details</h2>
         <IconButton
@@ -78,11 +69,8 @@ export function ReservationDetails({
       {reservation.additional_contacts.map(email => (
         <p key={email}>{email}</p>
       ))}
-      <PlainCancelButton type="button" onClick={onEdit}>
-        Edit Reservation
-      </PlainCancelButton>
-      <PlainCancelButton type="button" onClick={onCancel}>
-        Cancel Reservation
+      <PlainCancelButton type="button" onClick={onClose}>
+        Close
       </PlainCancelButton>
     </DetailsPanel>
   );

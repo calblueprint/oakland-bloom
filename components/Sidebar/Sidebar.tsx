@@ -1,6 +1,5 @@
 "use client";
 
-import type { ReactNode } from "react";
 import { Fragment, useEffect, useState } from "react";
 import { Instrument_Sans } from "next/font/google";
 import Image from "next/image";
@@ -20,7 +19,6 @@ import {
   Brand,
   BrandName,
   Chevron,
-  DisabledItem,
   Divider,
   Footer,
   FooterDivider,
@@ -51,7 +49,7 @@ const instrumentSans = Instrument_Sans({
 type Icon = { src: string; height: number; width: number };
 
 type NavItem =
-  | { label: string; href: string; icon: Icon; disabled?: boolean }
+  | { label: string; href: string; icon: Icon }
   | { label: string; icon: Icon; children: { label: string; href: string }[] };
 
 // Figma (admin): node 817-3791. only "/admin" and "/admin/accounts" exist so
@@ -97,12 +95,7 @@ const chefNav: NavItem[] = [
     href: "/chef/reservations",
     icon: calendarIcon,
   },
-  {
-    label: "Usage Statistics",
-    href: "/chef/statistics",
-    icon: chartIcon,
-    disabled: true,
-  },
+  { label: "Usage Statistics", href: "/chef/statistics", icon: chartIcon },
 ];
 
 const variants = {
@@ -128,11 +121,9 @@ const initialsOf = (name: string) =>
 export default function Sidebar({
   name,
   variant,
-  profileAction,
 }: {
   name: string;
   variant: keyof typeof variants;
-  profileAction?: ReactNode;
 }) {
   const { nav, role, trailingDivider } = variants[variant];
   const pathname = usePathname();
@@ -186,15 +177,7 @@ export default function Sidebar({
                 <Fragment key={item.label}>
                   <Divider aria-hidden="true" />
                   <li>
-                    {"href" in item && item.disabled ? (
-                      <DisabledItem
-                        aria-disabled="true"
-                        title="Usage Statistics is coming soon"
-                      >
-                        <Image src={item.icon} alt="" />
-                        {item.label}
-                      </DisabledItem>
-                    ) : "href" in item ? (
+                    {"href" in item ? (
                       <ItemLink
                         href={item.href}
                         aria-current={current(item.href)}
@@ -269,7 +252,6 @@ export default function Sidebar({
               <ProfileRole>{role}</ProfileRole>
             </ProfileText>
           </Profile>
-          {profileAction}
         </Footer>
       </Aside>
     </>

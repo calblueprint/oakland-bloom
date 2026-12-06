@@ -157,10 +157,10 @@ export const AmenityTag = styled.span<{ $amenity?: string }>`
 `;
 
 // uses avail space to push JUST the *status section* to the right
-export const StatusSection = styled.div<{ $compact?: boolean }>`
+export const StatusSection = styled.div`
   display: flex;
   align-items: center;
-  gap: ${({ $compact }) => ($compact === false ? "48px" : "10px")};
+  gap: 10px;
   margin-left: auto;
 
   /* phones: status and chevron get their own row under the details */
@@ -226,12 +226,12 @@ export const StatusBadge = styled.span<{ $status: string }>`
 
 // a span, since headings can't go inside the card's button
 export const ReservationTitle = styled.span`
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
+  display: block;
+  color: ${COLORS.ink};
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.5rem;
+  margin: 0 0 0.25rem 0;
 `;
 
 // a booking can hold several amenities; wrap their tags onto new lines
@@ -239,21 +239,4 @@ export const AmenityTags = styled.div`
   display: flex;
   flex-wrap: wrap;
   gap: 0.375rem;
-`;
-
-export const CardAmenityTags = styled(AmenityTags)`
-  gap: 9px;
-  margin-top: 8px;
-
-  ${AmenityTag} {
-    margin-top: 0;
-  }
-`;
-
-export const CardTime = styled(ReservationTime)`
-  margin: 0;
-`;
-
-export const CardGuestCount = styled(GuestCount)`
-  margin: 0;
 `;

@@ -282,25 +282,3 @@ export const Backdrop = styled.div`
     background: rgba(0, 0, 0, 0.2);
   }
 `;
-
-export const DisabledItem = styled.span`
-  display: flex;
-  align-items: center;
-  gap: 1.375rem;
-  color: ${COLORS.heading};
-  font-size: 0.75rem;
-  line-height: 20px;
-`;
-
-export const ProfileSignOutButton = styled.button`
-  margin: 8px 0 0 61px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: ${COLORS.heading};
-  font: inherit;
-  font-size: 12px;
-  text-decoration: underline;
-  cursor: pointer;
-  ${focusRing}
-`;
