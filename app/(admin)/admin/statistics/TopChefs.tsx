@@ -1,21 +1,15 @@
 import type { ChefMonthlyUsage } from "@/actions/supabase/queries/usageStatistics";
+import ChefUsage from "@/components/statistics/ChefUsage";
 import {
   Card,
   CardHeader,
   CardLink,
   CardTitle,
-  ChefHours,
   ChefList,
-  ChefName,
   ChefRow,
   EmptyText,
-  Fill,
-  Track,
-  VisuallyHidden,
 } from "@/components/statistics/styles";
-import { formatHours, Month, withMonth } from "@/lib/admin/statisticsView";
-import { IconSvgs } from "@/lib/icons";
-import COLORS from "@/styles/colors";
+import { Month, withMonth } from "@/lib/admin/statisticsView";
 
 const TOP = 5;
 
@@ -32,14 +26,14 @@ export default function TopChefs({
     .sort((a, b) => b.totalHours - a.totalHours)
     .slice(0, TOP);
   const most = top[0]?.totalHours ?? 0;
-  const pct = (hours: number) =>
-    most > 0 ? Math.round((hours / most) * 100) : 0;
 
   return (
     <Card aria-labelledby="top-chefs">
       <CardHeader>
         <CardTitle id="top-chefs">Top Chefs</CardTitle>
-        <CardLink href="/admin/statistics/chefs">View all chefs</CardLink>
+        <CardLink href={withMonth("/admin/statistics/chefs", month)}>
+          View all chefs
+        </CardLink>
       </CardHeader>
 
       {top.length === 0 ? (
@@ -54,30 +48,7 @@ export default function TopChefs({
                   month,
                 )}
               >
-                <ChefName>{chef.chefName}</ChefName>
-                <Track $height="thick" aria-hidden="true">
-                  {chef.freeHours > 0 && (
-                    <Fill
-                      $pct={pct(chef.freeHours)}
-                      $color={COLORS.chartFree}
-                    />
-                  )}
-                  {chef.paidHours > 0 && (
-                    <Fill
-                      $pct={pct(chef.paidHours)}
-                      $color={COLORS.chartPaid}
-                    />
-                  )}
-                </Track>
-                <ChefHours>
-                  {formatHours(chef.totalHours)}h
-                  <VisuallyHidden>
-                    {" "}
-                    ({formatHours(chef.freeHours)} free,{" "}
-                    {formatHours(chef.paidHours)} paid)
-                  </VisuallyHidden>
-                  {IconSvgs.chevronRight}
-                </ChefHours>
+                <ChefUsage chef={chef} most={most} />
               </ChefRow>
             </li>
           ))}
