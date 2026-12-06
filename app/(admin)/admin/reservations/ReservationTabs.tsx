@@ -1,7 +1,10 @@
 "use client";
 
+import type { AdminDecision } from "@/actions/reservations/setReservationStatus";
 import type { AdminReservation } from "@/types/reservations";
-import { useState } from "react";
+import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { setReservationStatus } from "@/actions/reservations/setReservationStatus";
 import { AdminReservationCard } from "@/components/AdminReservationCard/AdminReservationCard";
 import { AdminReservationDetails } from "@/components/AdminReservationDetails/AdminReservationDetails";
 import {
@@ -13,6 +16,8 @@ import {
   PageSubtitle,
   PageTitle,
   ReservationSection,
+  StatusError,
+  StatusNotice,
   TabButton,
   TabContainer,
 } from "./styles";
@@ -26,6 +31,13 @@ export default function ReservationTabs({
 }) {
   const [activeTab, setActiveTab] = useState<ReservationStatus>("pending");
   const [reservations, setReservations] = useState(initialReservations);
+  // router.refresh() sends fresh rows from the server; show those once they land
+  const [serverReservations, setServerReservations] =
+    useState(initialReservations);
+  if (serverReservations !== initialReservations) {
+    setServerReservations(initialReservations);
+    setReservations(initialReservations);
+  }
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const filteredReservations = reservations.filter(
     reservation => reservation.approval_status === activeTab,
@@ -40,16 +52,42 @@ export default function ReservationTabs({
     setActiveTab(tab);
     setSelectedId(null);
   };
-  const handleStatusChange = (id: string, status: "approved" | "denied") => {
-    setReservations(currentReservations =>
-      currentReservations.map(reservation =>
-        reservation.id === id
-          ? { ...reservation, approval_status: status }
-          : reservation,
-      ),
-    );
+  const router = useRouter();
+  const [isSaving, startSaving] = useTransition();
+  const [savingId, setSavingId] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
+  // moves the card to its new tab straight away, then saves. if the save
+  // fails the card goes back to pending and the error is shown
+  const handleStatusChange = (id: string, status: AdminDecision) => {
+    if (isSaving) return;
+    const previous = reservations.find(reservation => reservation.id === id);
+    if (!previous || previous.approval_status !== "pending") return;
+
+    const setStatus = (approval_status: AdminReservation["approval_status"]) =>
+      setReservations(currentReservations =>
+        currentReservations.map(reservation =>
+          reservation.id === id
+            ? { ...reservation, approval_status }
+            : reservation,
+        ),
+      );
+
+    setError(null);
+    setSavingId(id);
+    setStatus(status);
     setSelectedId(null);
+
+    startSaving(async () => {
+      const result = await setReservationStatus(id, status);
+      if (result.error) {
+        setStatus(previous.approval_status);
+        setError(`${previous.title}: ${result.error}`);
+      } else {
+        router.refresh();
+      }
+      setSavingId(null);
+    });
   };
 
   return (
@@ -91,6 +129,11 @@ export default function ReservationTabs({
               Denied
             </TabButton>
           </TabContainer>
+
+          {error && <StatusError role="alert">{error}</StatusError>}
+          {savingId && !error && (
+            <StatusNotice role="status">Saving decision…</StatusNotice>
+          )}
 
           <AdminReservationList>
             {filteredReservations.length === 0 ? (

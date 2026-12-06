@@ -136,3 +136,26 @@ export const EmptyState = styled.p`
   line-height: 20px;
   text-align: center;
 `;
+
+// shown while an approve or deny is being saved
+export const StatusNotice = styled.p`
+  margin: 0;
+
+  color: ${COLORS.heading};
+  font-size: 14px;
+  line-height: 20px;
+`;
+
+// shown when an approve or deny couldn't be saved
+export const StatusError = styled.p`
+  margin: 0;
+  padding: 12px 16px;
+
+  border: 1px solid ${COLORS.errorBorder};
+  border-radius: 8px;
+  background-color: ${COLORS.errorFill};
+
+  color: ${COLORS.errorText};
+  font-size: 14px;
+  line-height: 20px;
+`;
