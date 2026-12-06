@@ -42,11 +42,13 @@ const timeFormatter = new Intl.DateTimeFormat("en-US", {
 export function ReservationDetails({
   reservation,
   owner,
+  past,
   onClose,
   onCancelled,
 }: {
   reservation: CalendarReservation;
   owner: ReservationOwner;
+  past: boolean;
   onClose: () => void;
   onCancelled: () => void;
 }) {
@@ -124,7 +126,7 @@ export function ReservationDetails({
           </TitleRow>
           <StatusBadge $status={status}>
             {statusIcon(status)}
-            {status}
+            {past && status === "approved" ? "Completed" : status}
           </StatusBadge>
         </Header>
 
@@ -185,58 +187,63 @@ export function ReservationDetails({
           </InfoList>
         </Section>
 
-        <Divider />
-
-        {/* editing has no backend yet, so it stays disabled */}
-        <Actions>
-          {confirming ? (
-            <>
-              <ConfirmText id="cancel-confirm-text">
-                Cancel this reservation? This can&apos;t be undone. You&apos;d
-                need to request the time again.
-              </ConfirmText>
-              <CancelButton
-                type="button"
-                onClick={cancel}
-                disabled={cancelling}
-                aria-describedby="cancel-confirm-text"
-              >
-                {cancelling ? "Cancelling…" : "Yes, Cancel Reservation"}
-              </CancelButton>
-              <EditButton
-                type="button"
-                onClick={() => setConfirming(false)}
-                disabled={cancelling}
-              >
-                Keep Reservation
-              </EditButton>
-            </>
-          ) : (
-            <>
-              <EditButton
-                type="button"
-                disabled
-                aria-describedby="details-actions-note"
-              >
-                Edit Reservation
-              </EditButton>
-              {canCancel && (
-                <CancelButton type="button" onClick={() => setConfirming(true)}>
-                  Cancel Reservation
-                </CancelButton>
+        {!past && (
+          <>
+            <Divider />
+            <Actions>
+              {confirming ? (
+                <>
+                  <ConfirmText id="cancel-confirm-text">
+                    Cancel this reservation? This can&apos;t be undone.
+                    You&apos;d need to request the time again.
+                  </ConfirmText>
+                  <CancelButton
+                    type="button"
+                    onClick={cancel}
+                    disabled={cancelling}
+                    aria-describedby="cancel-confirm-text"
+                  >
+                    {cancelling ? "Cancelling…" : "Yes, Cancel Reservation"}
+                  </CancelButton>
+                  <EditButton
+                    type="button"
+                    onClick={() => setConfirming(false)}
+                    disabled={cancelling}
+                  >
+                    Keep Reservation
+                  </EditButton>
+                </>
+              ) : (
+                <>
+                  <EditButton
+                    type="button"
+                    disabled
+                    aria-describedby="details-actions-note"
+                  >
+                    Edit Reservation
+                  </EditButton>
+                  {canCancel && (
+                    <CancelButton
+                      type="button"
+                      onClick={() => setConfirming(true)}
+                    >
+                      Cancel Reservation
+                    </CancelButton>
+                  )}
+                  <ActionsNote id="details-actions-note">
+                    Editing reservations is coming soon.
+                  </ActionsNote>
+                </>
               )}
-              <ActionsNote id="details-actions-note">
-                Editing reservations is coming soon.
-              </ActionsNote>
-            </>
-          )}
-          {/* always mounted so screen readers hear the result */}
-          <div aria-live="polite">
-            {cancelError && (
-              <CancelErrorText role="alert">{cancelError}</CancelErrorText>
-            )}
-          </div>
-        </Actions>
+              {/* always mounted so screen readers hear the result */}
+              <div aria-live="polite">
+                {cancelError && (
+                  <CancelErrorText role="alert">{cancelError}</CancelErrorText>
+                )}
+              </div>
+            </Actions>
+          </>
+        )}
       </Panel>
     </>
   );
