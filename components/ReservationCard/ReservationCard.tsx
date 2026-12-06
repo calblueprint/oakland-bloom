@@ -6,14 +6,14 @@ import { calendarTimeRangeLabel, formatCalendarDate } from "@/lib/calendarTime";
 import { IconSvgs, statusIcon } from "@/lib/icons";
 import {
   AmenityTag,
-  AmenityTags,
+  CardAmenityTags,
+  CardGuestCount,
+  CardTime,
   Chevron,
   DateSection,
   DayNumber,
-  GuestCount,
   MonthYear,
   ReservationInfo,
-  ReservationTime,
   ReservationTitle,
   StatusBadge,
   StatusSection,
@@ -25,6 +25,8 @@ type ReservationCardProps = {
   reservation: CalendarReservation;
   // whether this card's details panel is open
   selected: boolean;
+  completed: boolean;
+  compactStatus: boolean;
   onSelect: () => void;
 };
 
@@ -33,6 +35,8 @@ type ReservationCardProps = {
 export function ReservationCard({
   reservation,
   selected,
+  completed,
+  compactStatus,
   onSelect,
 }: ReservationCardProps) {
   const start = reservation.start_time;
@@ -49,7 +53,7 @@ export function ReservationCard({
       type="button"
       $selected={selected}
       aria-pressed={selected}
-      aria-controls="reservation-details"
+      aria-controls={selected ? "reservation-details" : undefined}
       onClick={onSelect}
     >
       <ReservationInfo>
@@ -61,33 +65,33 @@ export function ReservationCard({
 
         <div>
           <ReservationTitle>{reservation.title}</ReservationTitle>
-          <ReservationTime>
+          <CardTime>
             {calendarTimeRangeLabel(
               reservation.start_time,
               reservation.end_time,
             )}
-          </ReservationTime>
+          </CardTime>
 
-          <GuestCount>
+          <CardGuestCount>
             {reservation.num_people}{" "}
             {reservation.num_people === 1 ? "guest" : "guests"}
-          </GuestCount>
+          </CardGuestCount>
 
-          <AmenityTags>
+          <CardAmenityTags>
             {reservation.amenities.map(amenity => (
               <AmenityTag key={amenity} $amenity={amenity}>
                 {IconSvgs.amenityTable}
                 {amenityLabel(amenity)}
               </AmenityTag>
             ))}
-          </AmenityTags>
+          </CardAmenityTags>
         </div>
       </ReservationInfo>
 
-      <StatusSection>
+      <StatusSection $compact={compactStatus}>
         <StatusBadge $status={reservation.approval_status}>
           {statusIcon(reservation.approval_status)}
-          {reservation.approval_status}
+          {completed ? "Completed" : reservation.approval_status}
         </StatusBadge>
         <Chevron>{IconSvgs.chevronRight}</Chevron>
       </StatusSection>

@@ -876,6 +876,34 @@ export type Database = {
         };
         Returns: string;
       };
+      save_booking_request: {
+        Args: Database["public"]["Functions"]["create_booking_request"]["Args"] & {
+          p_chef: string;
+        };
+        Returns: string;
+      };
+      chef_calendar_conflicts: {
+        Args: Record<PropertyKey, never>;
+        Returns: string[];
+      };
+      edit_chef_reservation: {
+        Args: { p_id: string; p_expected: Json; p_changes: Json };
+        Returns: string;
+      };
+      write_admin_reservation: {
+        Args: {
+          p_id: string;
+          p_expected: Json;
+          p_changes: Json;
+          p_operation: string;
+          p_chef: string | null;
+        };
+        Returns: string;
+      };
+      manage_admin_reservation: {
+        Args: { p_id: string; p_expected: Json; p_changes?: Json };
+        Returns: string;
+      };
       get_wa_staff_queue: {
         Args: { actor_id: string };
         Returns: Json;

@@ -1,0 +1,59 @@
+[data-calendar-role] {
+  font-size: 12px;
+  line-height: 20px;
+  font-weight: 400;
+}
+[data-calendar-role] button {
+  font-family: inherit;
+}
+[data-app-shell]:has([data-calendar-role]) {
+  width: 1280px;
+  min-height: 737px;
+  margin-inline: auto;
+  zoom: min(1, calc(100vw / 1280px));
+}
+[data-app-shell]:has([data-calendar-role]) #sidebar {
+  width: 225px;
+  position: sticky;
+  visibility: visible;
+  transform: none;
+  top: 0;
+  height: max(737px, 100dvh);
+  padding: 24px;
+}
+
+[data-app-shell]:has([data-calendar-role]) button[aria-label="Open menu"] {
+  display: none;
+}
+[data-app-content]:has([data-calendar-role]) {
+  padding: 0;
+}
+[data-calendar-role] main {
+  padding: 50px 61px 0;
+  max-width: none;
+}
+[data-calendar-role] main h1 {
+  font-size: 30px;
+  line-height: 30px;
+  letter-spacing: -0.3px;
+}
+[data-calendar-role] main > header {
+  margin-bottom: 30px;
+}
+[data-calendar-role="chef"] main > header,
+[data-calendar-role="chef"]
+  section[aria-label="Kitchen availability"]
+  > div:first-child {
+  padding-left: 47px;
+}
+[data-calendar-role] section[aria-label^="Kitchen"] nav {
+  width: auto;
+}
+[data-calendar-role] main > div:has(> aside) {
+  grid-template-columns: minmax(0, 1fr) 251px;
+  gap: 32px;
+}
+[data-calendar-role] aside {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
