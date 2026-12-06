@@ -564,8 +564,9 @@ export const SessionList = styled.ul`
   list-style: none;
 `;
 
-// same look as ReservationCard, but read-only: not a button
-export const SessionCardBox = styled.li`
+// same look as ReservationCard. a link rather than a button: it opens the
+// session on the reservations page
+export const SessionCardLink = styled(Link)`
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -575,6 +576,15 @@ export const SessionCardBox = styled.li`
   border: 1px solid ${COLORS.divider};
   border-radius: 0.625rem;
   background: ${COLORS.white};
+  color: inherit;
+  text-decoration: none;
+  transition: border-color 0.15s ease;
+
+  &:hover {
+    border-color: ${COLORS.heading};
+  }
+
+  ${focusRing}
 
   @media (max-width: 30rem) {
     flex-wrap: wrap;

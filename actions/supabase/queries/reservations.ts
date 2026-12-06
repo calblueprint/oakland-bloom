@@ -36,17 +36,17 @@ export async function getChefReservations(): Promise<CalendarReservation[]> {
   return data ?? [];
 }
 
+const ADMIN_RESERVATION_COLUMNS =
+  'id, title, amenities, amenity, start_time, end_time, num_people, approval_status, additional_contacts, "user"';
+
 // every chef's pending, approved and denied bookings that haven't ended yet,
 // soonest first, with the owner's email and phone. RLS only lets users read
 // their own rows, so this uses the service role. call it only after checking
 // the caller is an admin
 export async function getAdminReservations(): Promise<AdminReservation[]> {
-  const supabase = getSupabaseAdminClient();
-  const bookingsResult = await supabase
+  const bookingsResult = await getSupabaseAdminClient()
     .from("booking_event")
-    .select(
-      'id, title, amenities, amenity, start_time, end_time, num_people, approval_status, additional_contacts, "user"',
-    )
+    .select(ADMIN_RESERVATION_COLUMNS)
     .in("approval_status", ["pending", "approved", "denied"])
     .gte("end_time", new Date().toISOString())
     .order("start_time", { ascending: true })
@@ -56,12 +56,40 @@ export async function getAdminReservations(): Promise<AdminReservation[]> {
       cause: bookingsResult.error,
     });
   }
-  if (bookingsResult.data.length === 0) return [];
+  return withOwners(bookingsResult.data);
+}
 
-  const usersResult = await supabase
+// one booking by id, past or upcoming, for links from usage statistics.
+// null if it doesn't exist or was cancelled. same admin-only rule as above
+export async function getAdminReservation(
+  id: string,
+): Promise<AdminReservation | null> {
+  const bookingResult = await getSupabaseAdminClient()
+    .from("booking_event")
+    .select(ADMIN_RESERVATION_COLUMNS)
+    .eq("id", id)
+    .in("approval_status", ["pending", "approved", "denied"])
+    .maybeSingle();
+  if (bookingResult.error) {
+    throw new Error("Unable to load reservation.", {
+      cause: bookingResult.error,
+    });
+  }
+  if (!bookingResult.data) return null;
+  const [reservation] = await withOwners([bookingResult.data]);
+  return reservation;
+}
+
+// adds each booking owner's email and phone, looked up in one query
+async function withOwners<
+  Row extends Omit<AdminReservation, "owner"> & { user: string },
+>(rows: Row[]): Promise<AdminReservation[]> {
+  if (rows.length === 0) return [];
+
+  const usersResult = await getSupabaseAdminClient()
     .from("users")
     .select("userid, email, phone")
-    .in("userid", [...new Set(bookingsResult.data.map(row => row.user))]);
+    .in("userid", [...new Set(rows.map(row => row.user))]);
   if (usersResult.error) {
     throw new Error("Unable to load reservation owners.", {
       cause: usersResult.error,
@@ -69,7 +97,7 @@ export async function getAdminReservations(): Promise<AdminReservation[]> {
   }
 
   const owners = new Map(usersResult.data.map(user => [user.userid, user]));
-  return bookingsResult.data.map(({ user, ...reservation }) => {
+  return rows.map(({ user, ...reservation }) => {
     const owner = owners.get(user);
     return {
       ...reservation,

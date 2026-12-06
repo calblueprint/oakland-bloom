@@ -3,10 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { getAccount } from "@/actions/supabase/queries/account";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
+import { parseUuid } from "@/lib/uuid";
 import Logger from "../logging";
-
-const UUID =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 export type AdminDecision = "approved" | "denied";
 
@@ -14,7 +12,7 @@ export type AdminDecision = "approved" | "denied";
 // admin here and again in the database function, which runs as the caller, so
 // posting to this action directly doesn't get a non-admin past either check
 export async function setReservationStatus(
-  id: unknown,
+  rawId: unknown,
   status: unknown,
 ): Promise<{ error?: string }> {
   try {
@@ -23,7 +21,8 @@ export async function setReservationStatus(
     if (!account.isAdmin) {
       return { error: "Only admins can approve or deny reservations." };
     }
-    if (typeof id !== "string" || !UUID.test(id)) {
+    const id = parseUuid(rawId);
+    if (!id) {
       return { error: "That reservation couldn't be found. Refresh the page." };
     }
     if (status !== "approved" && status !== "denied") {

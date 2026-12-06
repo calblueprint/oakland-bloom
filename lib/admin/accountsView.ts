@@ -1,3 +1,5 @@
+import { parseUuid } from "@/lib/uuid";
+
 // helpers for the /admin/accounts URL state, with no database access. the page
 // keeps its state in search params:
 // ?tab=pending|approved|denied&account=<userid>
@@ -10,11 +12,9 @@ export function parseTab(value: unknown): AccountTab {
   return ACCOUNT_TABS.find(tab => tab === value) ?? "pending";
 }
 
-// userids are Auth uuids. checking the shape first keeps junk out of queries
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
+// userids are Auth uuids
 export function parseAccountId(value: unknown): string | null {
-  return typeof value === "string" && UUID.test(value) ? value : null;
+  return parseUuid(value);
 }
 
 // links between tabs and panels. pending is the default, so it's left out

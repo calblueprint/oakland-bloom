@@ -4,6 +4,9 @@ export const authState = {
   client: null,
   clientCalls: 0,
   error: null,
+  // the service-role client used by the admin reservation queries
+  adminClient: null,
+  adminClientCalls: 0,
 };
 
 export async function getCurrentUser() {
@@ -15,4 +18,10 @@ export async function getSupabaseServerClient() {
   authState.clientCalls += 1;
   if (!authState.client) throw new Error("Missing simulated request client");
   return authState.client;
+}
+
+export function getSupabaseAdminClient() {
+  authState.adminClientCalls += 1;
+  if (!authState.adminClient) throw new Error("Missing simulated admin client");
+  return authState.adminClient;
 }

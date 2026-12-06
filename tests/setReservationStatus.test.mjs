@@ -35,6 +35,12 @@ registerHooks({
         url: `data:text/javascript,${encodeURIComponent(mocks[specifier])}`,
         shortCircuit: true,
       };
+    // other app modules (e.g. @/lib/uuid) load as the real files
+    if (specifier.startsWith("@/lib/"))
+      return nextResolve(
+        new URL(`../${specifier.slice(2)}.ts`, import.meta.url).href,
+        context,
+      );
     return nextResolve(specifier, context);
   },
 });

@@ -24,12 +24,21 @@ import {
 
 type ReservationStatus = "pending" | "approved" | "denied";
 
+const TABS: readonly ReservationStatus[] = ["pending", "approved", "denied"];
+
 export default function ReservationTabs({
   reservations: initialReservations,
+  initialId,
 }: {
   reservations: AdminReservation[];
+  // a reservation to open on arrival, from ?reservation=<id>
+  initialId: string | null;
 }) {
-  const [activeTab, setActiveTab] = useState<ReservationStatus>("pending");
+  // start on the linked reservation's tab so its card and panel are showing
+  const linked = initialReservations.find(r => r.id === initialId);
+  const [activeTab, setActiveTab] = useState<ReservationStatus>(
+    TABS.find(tab => tab === linked?.approval_status) ?? "pending",
+  );
   const [reservations, setReservations] = useState(initialReservations);
   // router.refresh() sends fresh rows from the server; show those once they land
   const [serverReservations, setServerReservations] =
@@ -38,7 +47,9 @@ export default function ReservationTabs({
     setServerReservations(initialReservations);
     setReservations(initialReservations);
   }
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(
+    linked ? linked.id : null,
+  );
   const filteredReservations = reservations.filter(
     reservation => reservation.approval_status === activeTab,
   );
