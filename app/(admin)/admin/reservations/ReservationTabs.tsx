@@ -1,9 +1,9 @@
 "use client";
 
+import type { AdminReservation } from "@/types/reservations";
 import { useState } from "react";
 import { AdminReservationCard } from "@/components/AdminReservationCard/AdminReservationCard";
 import { AdminReservationDetails } from "@/components/AdminReservationDetails/AdminReservationDetails";
-import { mockReservations } from "./mockReservations";
 import {
   AdminReservationList,
   EmptyState,
@@ -19,9 +19,13 @@ import {
 
 type ReservationStatus = "pending" | "approved" | "denied";
 
-export default function ReservationTabs() {
+export default function ReservationTabs({
+  reservations: initialReservations,
+}: {
+  reservations: AdminReservation[];
+}) {
   const [activeTab, setActiveTab] = useState<ReservationStatus>("pending");
-  const [reservations, setReservations] = useState(mockReservations);
+  const [reservations, setReservations] = useState(initialReservations);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const filteredReservations = reservations.filter(
     reservation => reservation.approval_status === activeTab,

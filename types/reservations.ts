@@ -22,6 +22,13 @@ export type AdminCalendarReservation = CalendarReservation & {
   chef: CalendarChef & { phone: string };
 };
 
+export type AdminReservation = CalendarReservation & {
+  owner: {
+    email: string;
+    phone: string;
+  };
+};
+
 // Intentionally excludes booking IDs, owner IDs, people counts, and personal data.
 export type OccupiedPeriod = {
   amenity: string;

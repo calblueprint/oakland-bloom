@@ -1,16 +1,17 @@
 import "server-only";
-import type { getSupabaseAdminClient } from "@/lib/supabase/admin";
 import type {
   AdminCalendarReservation,
+  AdminReservation,
   CalendarReservation,
   OccupiedPeriod,
 } from "@/types/reservations";
 import { isValidCalendarRange } from "@/lib/calendarRange";
+import { getSupabaseAdminClient } from "@/lib/supabase/admin";
 import { getCurrentUser } from "@/lib/supabase/getUser";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
 
-// reads for the booking_event table, kept together so the columns chefs can
-// see are decided in one place
+// reads for the booking_event table, kept together so the columns chefs and
+// admins can see are decided in one place
 
 /** The signed-in chef's own bookings, oldest first, using their auth cookies. */
 export async function getChefReservations(): Promise<CalendarReservation[]> {
@@ -34,6 +35,48 @@ export async function getChefReservations(): Promise<CalendarReservation[]> {
     throw new Error("Unable to load chef reservations.", { cause: error });
   }
   return data ?? [];
+}
+
+// every chef's pending, approved and denied bookings that haven't ended yet,
+// soonest first, with the owner's email and phone. RLS only lets users read
+// their own rows, so this uses the service role. call it only after checking
+// the caller is an admin
+export async function getAdminReservations(): Promise<AdminReservation[]> {
+  const supabase = getSupabaseAdminClient();
+  const bookingsResult = await supabase
+    .from("booking_event")
+    .select(
+      'id, title, amenities, amenity, start_time, end_time, num_people, approval_status, additional_contacts, "user"',
+    )
+    .in("approval_status", ["pending", "approved", "denied"])
+    .gte("end_time", new Date().toISOString())
+    .order("start_time", { ascending: true })
+    .order("id", { ascending: true });
+  if (bookingsResult.error) {
+    throw new Error("Unable to load reservations.", {
+      cause: bookingsResult.error,
+    });
+  }
+  if (bookingsResult.data.length === 0) return [];
+
+  const usersResult = await supabase
+    .from("users")
+    .select("userid, email, phone")
+    .in("userid", [...new Set(bookingsResult.data.map(row => row.user))]);
+  if (usersResult.error) {
+    throw new Error("Unable to load reservation owners.", {
+      cause: usersResult.error,
+    });
+  }
+
+  const owners = new Map(usersResult.data.map(user => [user.userid, user]));
+  return bookingsResult.data.map(({ user, ...reservation }) => {
+    const owner = owners.get(user);
+    return {
+      ...reservation,
+      owner: { email: owner?.email ?? "", phone: owner?.phone ?? "" },
+    };
+  });
 }
 
 /** Other chefs' approved bookings in a range, as amenity + times only. */
