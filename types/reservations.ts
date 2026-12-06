@@ -16,12 +16,6 @@ export type CalendarReservation = Reservation & {
   additional_contacts: string[];
 };
 
-export type CalendarChef = { id: string; name: string; email: string };
-
-export type AdminCalendarReservation = CalendarReservation & {
-  chef: CalendarChef & { phone: string };
-};
-
 export type AdminReservation = CalendarReservation & {
   owner: {
     email: string;

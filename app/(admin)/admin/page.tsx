@@ -1,31 +1,20 @@
-import "server-only";
-import { Instrument_Sans } from "next/font/google";
-import { redirect } from "next/navigation";
-import { getAccount } from "@/actions/supabase/queries/account";
-import { getCalendarChefs } from "@/actions/supabase/queries/calendarChefs";
-import { getAdminCalendarReservations } from "@/actions/supabase/queries/reservations";
-import { AdminCalendar } from "@/components/calendar/AdminCalendar/AdminCalendar";
-import { getSupabaseAdminClient } from "@/lib/supabase/admin";
+import NavButton from "@/components/NavButton/NavButton";
+import SignOutButton from "@/components/SignOutButton/SignOutButton";
+import { getCurrentUser } from "@/lib/supabase/getUser";
 
-const instrumentSans = Instrument_Sans({
-  subsets: ["latin"],
-  weight: ["400", "500", "600"],
-});
-
+// admin home, moved here from "/"
 export default async function AdminHome() {
-  const account = await getAccount();
-  if (!account) redirect("/login");
-  if (!account.isAdmin) redirect(account.homePath);
-
-  const supabase = getSupabaseAdminClient();
-  const [reservations, chefs] = await Promise.all([
-    getAdminCalendarReservations(supabase),
-    getCalendarChefs(supabase),
-  ]);
+  const user = await getCurrentUser();
 
   return (
-    <div className={instrumentSans.className}>
-      <AdminCalendar reservations={reservations} chefs={chefs} />
-    </div>
+    <main>
+      <h1>Welcome to Oakland Bloom</h1>
+      <p>Signed in as {user?.email}</p>
+
+      {/* the admin layout already checks is_admin, so no extra check here */}
+      <NavButton href="/admin/accounts">Review Pending Accounts</NavButton>
+
+      <SignOutButton />
+    </main>
   );
 }

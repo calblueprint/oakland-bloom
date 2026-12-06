@@ -1,6 +1,5 @@
 import "server-only";
 import type {
-  AdminCalendarReservation,
   AdminReservation,
   CalendarReservation,
   OccupiedPeriod,
@@ -126,42 +125,4 @@ export async function getOccupiedPeriods(
     start_time: row.start_time,
     end_time: row.end_time,
   }));
-}
-
-export async function getAdminCalendarReservations(
-  supabase: ReturnType<typeof getSupabaseAdminClient>,
-): Promise<AdminCalendarReservation[]> {
-  const reservations: AdminCalendarReservation[] = [];
-  const pageSize = 500;
-  let lastId: string | undefined;
-  while (true) {
-    const query = supabase
-      .from("booking_event")
-      .select(
-        "id, user, title, amenities, amenity, start_time, end_time, num_people, approval_status, additional_contacts, chef:users!booking_event_user_fkey(name, email, phone)",
-      )
-      .in("approval_status", ["approved", "pending"])
-      .order("id")
-      .limit(pageSize);
-    if (lastId) query.gt("id", lastId);
-    const { data, error } = await query;
-    if (error) {
-      throw new Error("Unable to load the admin calendar.", { cause: error });
-    }
-
-    for (const { chef, user, ...booking } of data) {
-      reservations.push({
-        ...booking,
-        chef: {
-          id: user,
-          name: chef?.name.trim() || "Unknown chef",
-          email: chef?.email ?? "",
-          phone: chef?.phone ?? "",
-        },
-      });
-    }
-
-    if (data.length < pageSize) return reservations;
-    lastId = data.at(-1)?.id;
-  }
 }

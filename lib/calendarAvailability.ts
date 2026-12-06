@@ -5,7 +5,6 @@ import type {
 } from "../types/reservations";
 import type { Amenity } from "./bookingRequest";
 import { Temporal } from "temporal-polyfill";
-import COLORS from "../styles/colors.ts";
 import { CALENDAR_TIME_ZONE } from "./calendarTime.ts";
 
 // Shade real availability across selected amenities, never synthetic occupancy.
@@ -17,7 +16,6 @@ export function availabilityEvents(
   occupied: readonly OccupiedPeriod[],
 ): EventInput[] {
   if (!amenities.length) return [];
-  const amenityKey = amenities.join(",");
   const blocked = [
     ...occupied,
     ...own
@@ -66,19 +64,14 @@ export function availabilityEvents(
         display: "background",
         color:
           free === 0
-            ? COLORS.white
+            ? "#ffffff"
             : free === amenities.length
-              ? COLORS.legendAvailable
+              ? "#4b9f71"
               : free / amenities.length >= 0.5
-                ? COLORS.legendPartial
-                : COLORS.legendLimited,
+                ? "#a9d9bd"
+                : "#e0f2e7",
         className: `availability-cell availability-cell--${level}`,
-        extendedProps: {
-          availability: level,
-          free,
-          total: amenities.length,
-          amenityKey,
-        },
+        extendedProps: { availability: level, free, total: amenities.length },
       });
     }
     day = day.add({ days: 1 });

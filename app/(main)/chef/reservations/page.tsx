@@ -1,10 +1,7 @@
-import { cache } from "react";
 import { getAccount } from "@/actions/supabase/queries/account";
 import { getChefReservations } from "@/actions/supabase/queries/reservations";
 import { parseReservationId } from "@/lib/reservationLink";
 import ReservationTabs from "./ReservationTabs";
-
-const getRequestTime = cache(Date.now);
 
 // loads the signed-in chef's saved reservations on the server; the tabs that
 // filter them need client state, so they live in ReservationTabs.
@@ -24,7 +21,6 @@ export default async function ReservationsPage({
   return (
     <ReservationTabs
       reservations={reservations}
-      asOf={getRequestTime()}
       initialId={parseReservationId(params.reservation)}
       owner={{
         email: account?.email ?? "",
