@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { Fragment, useEffect, useState } from "react";
 import { Instrument_Sans } from "next/font/google";
 import Image from "next/image";
@@ -121,9 +122,11 @@ const initialsOf = (name: string) =>
 export default function Sidebar({
   name,
   variant,
+  profileAction,
 }: {
   name: string;
   variant: keyof typeof variants;
+  profileAction?: ReactNode;
 }) {
   const { nav, role, trailingDivider } = variants[variant];
   const pathname = usePathname();
@@ -252,6 +255,7 @@ export default function Sidebar({
               <ProfileRole>{role}</ProfileRole>
             </ProfileText>
           </Profile>
+          {profileAction}
         </Footer>
       </Aside>
     </>
