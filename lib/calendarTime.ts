@@ -73,3 +73,13 @@ export function nextRequestTime() {
     end: start.add({ hours: 1 }).toInstant().toString(),
   };
 }
+
+// bookings must start in the future. the database rejects the rest too
+// ("Choose a future start time" in create_booking_request); this lets the
+// calendar and form say so before submitting
+export const PAST_TIME_MESSAGE =
+  "You can't book a time that has already started. Choose a later time.";
+
+export function startsInPast(start: string | number) {
+  return (typeof start === "number" ? start : Date.parse(start)) <= Date.now();
+}
