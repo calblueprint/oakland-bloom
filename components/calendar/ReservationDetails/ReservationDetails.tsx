@@ -11,9 +11,10 @@ import {
   DetailsPanel,
   FieldLabel,
   IconButton,
+  PanelActions,
   PanelAmenities,
+  PanelButton,
   PanelHeader,
-  PlainCancelButton,
   StatusBadge,
 } from "../ReservationForm/styles";
 
@@ -78,12 +79,14 @@ export function ReservationDetails({
       {reservation.additional_contacts.map(email => (
         <p key={email}>{email}</p>
       ))}
-      <PlainCancelButton type="button" onClick={onEdit}>
-        Edit Reservation
-      </PlainCancelButton>
-      <PlainCancelButton type="button" onClick={onCancel}>
-        Cancel Reservation
-      </PlainCancelButton>
+      <PanelActions>
+        <PanelButton type="button" onClick={onEdit}>
+          Edit Reservation
+        </PanelButton>
+        <PanelButton type="button" $danger onClick={onCancel}>
+          Cancel Reservation
+        </PanelButton>
+      </PanelActions>
     </DetailsPanel>
   );
 }

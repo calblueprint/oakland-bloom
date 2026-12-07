@@ -290,18 +290,28 @@ export const CancelButton = styled(Button)`
   }
 `;
 
-export const PlainCancelButton = styled.button`
+// Edit and Cancel at the bottom of the details panel. Figma 910-6256: 8px
+// apart, with a little more room above than the panel's 12px gap
+export const PanelActions = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+`;
+
+export const PanelButton = styled.button<{ $danger?: boolean }>`
   width: 100%;
   min-height: 37px;
-  height: auto;
-  margin-top: 8px;
   padding: 8px 12px;
   border-radius: 8px;
   font-size: 12px;
+  font-weight: 500;
   line-height: 20px;
-  border: 1px solid ${COLORS.heading};
+  border: 1px solid
+    ${({ $danger }) => ($danger ? COLORS.accent : COLORS.heading)};
   background: ${COLORS.white};
-  color: ${COLORS.ink};
+  color: ${({ $danger }) => ($danger ? COLORS.accent : COLORS.ink)};
+  cursor: pointer;
 `;
 
 export const ContactAvatar = styled.span`
