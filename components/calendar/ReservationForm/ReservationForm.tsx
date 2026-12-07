@@ -13,6 +13,8 @@ import { createBookingRequest } from "@/actions/reservations/createBookingReques
 import {
   calendarDateRangeLabel,
   fromLocalInput,
+  PAST_TIME_MESSAGE,
+  startsInPast,
   toLocalInput,
 } from "@/lib/calendarTime";
 import { AmenityChip } from "../AmenityChip/AmenityChip";
@@ -118,6 +120,10 @@ export function ReservationForm({
     if (!onSelectionChange) return;
     try {
       const range = { start: fromLocalInput(start), end: fromLocalInput(end) };
+      if (startsInPast(range.start)) {
+        setFields({ time: PAST_TIME_MESSAGE });
+        return;
+      }
       if (validateTime && !validateTime(range)) {
         setFields({
           time: "Your selected amenities are unavailable for that time.",
@@ -152,6 +158,11 @@ export function ReservationForm({
       setFields({
         time: "Choose an unambiguous Los Angeles time. This time may fall in a daylight-saving change.",
       });
+      return;
+    }
+    if (startsInPast(range.start)) {
+      onEditingTimeChange?.(true);
+      setFields({ time: PAST_TIME_MESSAGE });
       return;
     }
     if (validateTime && !validateTime(range)) {

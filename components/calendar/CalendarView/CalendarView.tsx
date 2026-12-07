@@ -18,7 +18,12 @@ import {
 import { Temporal } from "temporal-polyfill";
 import { AMENITIES } from "@/lib/bookingRequest";
 import { calendarLanes } from "@/lib/calendarLanes";
-import { CALENDAR_TIME_ZONE, calendarTimeRangeLabel } from "@/lib/calendarTime";
+import {
+  CALENDAR_TIME_ZONE,
+  calendarTimeRangeLabel,
+  PAST_TIME_MESSAGE,
+  startsInPast,
+} from "@/lib/calendarTime";
 import { groupCompetingReservations } from "@/lib/competingReservations";
 import { CalendarIcon } from "../CalendarIcon/CalendarIcon";
 import {
@@ -224,7 +229,11 @@ function CalendarWeek<T extends CalendarReservation>({
   );
   const ready =
     admin || (occupied?.week === week && occupied.revision === revision);
+  const spanInPast = (span: Span) =>
+    startsInPast(mornings[span.day] + span.start * halfHour);
+  // amenities free for the whole span. none for a span that has started
   function eligible(span: Span) {
+    if (spanInPast(span)) return [];
     return amenities.filter(a =>
       cells[span.day]
         .slice(span.start, span.end)
@@ -309,6 +318,10 @@ function CalendarWeek<T extends CalendarReservation>({
       return;
     }
     const span = { day, start: slot, end: slot + 1 };
+    if (spanInPast(span)) {
+      onUnavailable?.(PAST_TIME_MESSAGE);
+      return;
+    }
     if (!eligible(span).length) {
       onUnavailable?.(
         e
@@ -351,7 +364,9 @@ function CalendarWeek<T extends CalendarReservation>({
         gesture.current = next;
       } else
         onUnavailable?.(
-          "Your selected amenities are unavailable for that time.",
+          spanInPast(next)
+            ? PAST_TIME_MESSAGE
+            : "Your selected amenities are unavailable for that time.",
         );
       return;
     }
@@ -541,10 +556,14 @@ function CalendarWeek<T extends CalendarReservation>({
             return (
               <div key={date.toString()} className={css.day}>
                 {cells[d].map((available, s) => {
-                  const fraction = amenities.length
-                    ? amenities.filter(a => available.includes(a)).length /
-                      amenities.length
-                    : 0;
+                  // slots that have started can't be booked, so they show
+                  // as unavailable
+                  const fraction =
+                    amenities.length &&
+                    !spanInPast({ day: d, start: s, end: s + 1 })
+                      ? amenities.filter(a => available.includes(a)).length /
+                        amenities.length
+                      : 0;
                   const label = calendarTimeRangeLabel(
                     new Date(morning + s * halfHour).toISOString(),
                     new Date(morning + (s + 1) * halfHour).toISOString(),
@@ -777,7 +796,9 @@ function CalendarWeek<T extends CalendarReservation>({
                           commit(next);
                         else
                           onUnavailable?.(
-                            "Your selected amenities are unavailable for that time.",
+                            next.start >= 0 && spanInPast(next)
+                              ? PAST_TIME_MESSAGE
+                              : "Your selected amenities are unavailable for that time.",
                           );
                       }}
                     >
