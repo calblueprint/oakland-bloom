@@ -8,6 +8,11 @@ import { cancelBookingRequest } from "@/actions/reservations/cancelBookingReques
 import { editChefReservation } from "@/actions/reservations/createBookingRequest";
 import { AMENITIES } from "@/lib/bookingRequest";
 import { AmenityPicker, AmenitySelection } from "../AmenityPicker";
+import {
+  CalendarControls,
+  CalendarModeButton,
+} from "../CalendarControls/styles";
+import { CalendarKey } from "../CalendarKey/CalendarKey";
 import { CalendarView } from "../CalendarView/CalendarView";
 import { CancelReservationDialog } from "../CancelReservationDialog/CancelReservationDialog";
 import { ReservationDetails } from "../ReservationDetails/ReservationDetails";
@@ -15,8 +20,6 @@ import { ReservationForm } from "../ReservationForm/ReservationForm";
 import {
   Experience,
   Instruction,
-  Legend,
-  LegendSwatch,
   Notice,
   Page,
   PageHeader,
@@ -124,13 +127,37 @@ export function ReservationExperience({
               disabled={pending}
               revision={revision}
               controls={
-                <AmenityPicker
-                  amenities={amenities}
-                  onChange={changeAmenities}
-                  disabled={pending}
-                  chef
-                  dropdownRef={picker}
-                />
+                amenities.length ? (
+                  // booking: change amenities here, or leave booking like the
+                  // admin calendar's "Back to calendar"
+                  <CalendarControls>
+                    <AmenityPicker
+                      amenities={amenities}
+                      onChange={changeAmenities}
+                      disabled={pending}
+                      dropdownRef={picker}
+                    />
+                    <CalendarModeButton
+                      $primary={false}
+                      type="button"
+                      disabled={pending}
+                      onClick={() => {
+                        close();
+                        changeAmenities([]);
+                      }}
+                    >
+                      Back to calendar
+                    </CalendarModeButton>
+                  </CalendarControls>
+                ) : (
+                  <AmenityPicker
+                    amenities={amenities}
+                    onChange={changeAmenities}
+                    disabled={pending}
+                    chef
+                    dropdownRef={picker}
+                  />
+                )
               }
               chips={
                 <AmenitySelection
@@ -144,14 +171,7 @@ export function ReservationExperience({
                 ? "Drag on available time slots to create a reservation."
                 : "Choose amenities, then drag to create a reservation."}
             </Instruction>
-            {amenities.length > 0 && (
-              <Legend>
-                <LegendSwatch $kind="available" /> All selected available
-                <LegendSwatch $kind="partial" /> More than half available
-                <LegendSwatch $kind="limited" /> Half or fewer available
-                <LegendSwatch $kind="unavailable" /> Unavailable
-              </Legend>
-            )}
+            <CalendarKey availability={amenities.length > 0} />
           </Workspace>
           {selection && (
             <ReservationForm

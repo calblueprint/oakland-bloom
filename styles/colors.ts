@@ -55,6 +55,12 @@ const COLORS = {
   statusDeniedText: "#777777",
   statusDeniedBorder: "#B8B8B8",
 
+  // calendar key: the approved and pending booking blocks (week.module.css)
+  calendarApprovedFill: "#EDF5F0",
+  calendarApprovedBorder: "#8FB59F",
+  calendarPendingFill: "#FAF7F0",
+  calendarPendingBorder: "#A18F6E",
+
   // availability legend
   legendBorder: "#BBBBBB",
   legendAvailable: "#4B9F71",

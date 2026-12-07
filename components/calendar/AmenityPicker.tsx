@@ -148,7 +148,9 @@ export function AmenityPicker({
           </>
         )}
       </summary>
-      <fieldset disabled={disabled}>
+      {/* focusable so clicking a label's text keeps focus inside the
+          dropdown; otherwise onBlur above closes it before the click lands */}
+      <fieldset disabled={disabled} tabIndex={-1}>
         <legend>Select amenities</legend>
         {AMENITIES.map(({ value, label }) => (
           <label key={value}>

@@ -146,35 +146,3 @@ export const Instruction = styled.p`
     font-size: inherit;
   }
 `;
-
-export const Legend = styled.p`
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 10px;
-  color: ${COLORS.heading};
-  font-size: 10px;
-`;
-
-const LEGEND_FILLS = {
-  available: COLORS.legendAvailable,
-  partial: COLORS.legendPartial,
-  limited: COLORS.legendLimited,
-  unavailable: COLORS.white,
-};
-
-export const LegendSwatch = styled.span<{
-  $kind: keyof typeof LEGEND_FILLS;
-}>`
-  width: 10px;
-  height: 10px;
-  margin-left: 12px;
-  border: 1px solid ${COLORS.legendBorder};
-  border-radius: 2px;
-  background: ${({ $kind }) => LEGEND_FILLS[$kind]};
-
-  &:first-child {
-    margin-left: 0;
-  }
-`;

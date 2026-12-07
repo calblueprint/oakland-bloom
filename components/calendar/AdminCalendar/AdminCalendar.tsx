@@ -27,7 +27,12 @@ import { IconSvgs } from "@/lib/icons";
 import { formatPhone } from "@/lib/phone";
 import { AmenityChip } from "../AmenityChip/AmenityChip";
 import { AmenityPicker, AmenitySelection } from "../AmenityPicker";
+import {
+  CalendarControls,
+  CalendarModeButton,
+} from "../CalendarControls/styles";
 import { CalendarIcon } from "../CalendarIcon/CalendarIcon";
+import { CalendarKey } from "../CalendarKey/CalendarKey";
 import { CalendarView } from "../CalendarView/CalendarView";
 import { CancelReservationDialog } from "../CancelReservationDialog/CancelReservationDialog";
 import {
@@ -50,8 +55,6 @@ import {
 } from "../ReservationForm/styles";
 import { ConflictReview } from "./ConflictReview";
 import {
-  AdminCalendarButton,
-  AdminCalendarControls,
   AdminDetails,
   ConflictNotice,
   DetailActions,
@@ -255,7 +258,7 @@ export function AdminCalendar({
                 setSelection(null);
               }}
               controls={
-                <AdminCalendarControls>
+                <CalendarControls>
                   <AmenityPicker
                     amenities={calendarAmenities}
                     onChange={
@@ -268,15 +271,15 @@ export function AdminCalendar({
                     }
                     disabled={busy}
                   />
-                  <AdminCalendarButton
+                  <CalendarModeButton
                     $primary={!formOpen}
                     type="button"
                     disabled={busy}
                     onClick={formOpen ? closeForm : beginBooking}
                   >
                     {formOpen ? "Back to calendar" : "+ Book for chef"}
-                  </AdminCalendarButton>
-                </AdminCalendarControls>
+                  </CalendarModeButton>
+                </CalendarControls>
               }
               chips={
                 <AmenitySelection
@@ -301,6 +304,7 @@ export function AdminCalendar({
                 ? "Drag on available time slots to create a reservation."
                 : "Select a reservation for details, or use Book for chef to create one."}
             </Instruction>
+            <CalendarKey availability={formOpen && formAmenities.length > 0} />
           </Workspace>
           {formOpen && selection && (
             <ReservationForm

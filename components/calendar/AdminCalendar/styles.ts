@@ -80,21 +80,6 @@ export const DetailActions = styled.div`
   }
 `;
 
-export const AdminCalendarButton = styled.button<{ $primary: boolean }>`
-  min-height: 36px;
-  padding: 0 16px;
-  border: 1px solid
-    ${({ $primary }) => ($primary ? COLORS.accent : COLORS.divider)};
-  border-radius: 999px;
-  background: ${({ $primary }) => ($primary ? COLORS.accent : COLORS.white)};
-  color: ${({ $primary }) => ($primary ? COLORS.white : COLORS.ink)};
-  font-weight: 600;
-
-  &:disabled {
-    opacity: 0.55;
-  }
-`;
-
 export const ConflictNotice = styled.section`
   display: grid;
   gap: 8px;
@@ -118,11 +103,4 @@ export const ConflictNotice = styled.section`
     text-align: left;
     text-decoration: underline;
   }
-`;
-
-export const AdminCalendarControls = styled.div`
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
 `;
