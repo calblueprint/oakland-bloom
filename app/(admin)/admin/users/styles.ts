@@ -3,8 +3,10 @@
 import styled, { css } from "styled-components";
 import { SIDEBAR_BREAKPOINT } from "@/components/Sidebar/styles";
 import COLORS from "@/styles/colors";
+import { PAGE_MAX_WIDTH } from "@/styles/containers";
 
-// Figma: 1378-7712. the same header and card sizes as /admin/accounts
+// Figma: 1378-7712. the same header and card sizes as /admin/accounts,
+// filling the width beside the sidebar
 
 const small = css`
   font-size: 0.75rem;
@@ -16,7 +18,7 @@ export const Page = styled.main`
   display: flex;
   flex-direction: column;
   gap: 2rem;
-  max-width: 60rem;
+  max-width: ${PAGE_MAX_WIDTH};
   padding-top: 1rem;
   color: ${COLORS.ink};
 `;
