@@ -1,7 +1,13 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import css from "./CalendarView/week.module.css";
+import css from "../CalendarView/week.module.css";
+import {
+  ConfirmCancelButton,
+  DialogActions,
+  DialogBody,
+  KeepButton,
+} from "./styles";
 
 export function CancelReservationDialog({
   onClose,
@@ -31,15 +37,22 @@ export function CancelReservationDialog({
         if (!busy && e.target === e.currentTarget) onClose();
       }}
     >
-      <section>
+      <DialogBody>
         <h2 id="cancel-heading">Cancel reservation?</h2>
-        <button autoFocus disabled={busy} onClick={onClose}>
-          Keep Reservation
-        </button>
-        <button disabled={busy} onClick={onConfirm}>
-          Cancel Reservation
-        </button>
-      </section>
+        <p>This can&apos;t be undone.</p>
+        <DialogActions>
+          <KeepButton type="button" autoFocus disabled={busy} onClick={onClose}>
+            Keep Reservation
+          </KeepButton>
+          <ConfirmCancelButton
+            type="button"
+            disabled={busy}
+            onClick={onConfirm}
+          >
+            {busy ? "Cancelling…" : "Cancel Reservation"}
+          </ConfirmCancelButton>
+        </DialogActions>
+      </DialogBody>
     </dialog>
   );
 }

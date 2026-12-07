@@ -21,7 +21,13 @@ import { calendarLanes } from "@/lib/calendarLanes";
 import { CALENDAR_TIME_ZONE, calendarTimeRangeLabel } from "@/lib/calendarTime";
 import { groupCompetingReservations } from "@/lib/competingReservations";
 import { CalendarIcon } from "../CalendarIcon/CalendarIcon";
-import { ArrowButton, ControlRow, Navigation, TodayButton } from "./styles";
+import {
+  ArrowButton,
+  ControlRow,
+  DateRangeButton,
+  Navigation,
+  TodayButton,
+} from "./styles";
 import css from "./week.module.css";
 
 const resources = AMENITIES.map(a => a.value);
@@ -418,16 +424,17 @@ function CalendarWeek<T extends CalendarReservation>({
         {controls}
         <Navigation aria-label="Calendar dates">
           <div style={{ position: "relative" }}>
-            <button
+            <DateRangeButton
               type="button"
-              style={{ background: "transparent", border: 0 }}
+              aria-expanded={datePicker}
               onClick={() => {
                 setPicked(week);
                 setDatePicker(!datePicker);
               }}
             >
-              {rangeLabel} ⌄
-            </button>
+              {rangeLabel}
+              <CalendarIcon name="chevron" />
+            </DateRangeButton>
             {datePicker && (
               <div
                 className={css.week}
