@@ -4,7 +4,6 @@ import Link from "next/link";
 import styled, { css } from "styled-components";
 import { SIDEBAR_BREAKPOINT } from "@/components/Sidebar/styles";
 import COLORS from "@/styles/colors";
-import { PAGE_MAX_WIDTH } from "@/styles/containers";
 
 // Figma: overview 1184-2790, chef 1191-5175. shared by both pages
 
@@ -34,13 +33,13 @@ export const VisuallyHidden = styled.span`
   white-space: nowrap;
 `;
 
-// AppShell's Content already pads the page; this fills the width beside the
-// sidebar like the calendar does, with the design's extra room above the title
+// AppShell's Content already pads the page; this adds the design's 933px
+// column and the extra room above the title
 export const Page = styled.main`
   display: flex;
   flex-direction: column;
   gap: 2rem;
-  max-width: ${PAGE_MAX_WIDTH};
+  max-width: 58.3125rem;
   padding-top: 1.5rem;
   color: ${COLORS.ink};
 `;
