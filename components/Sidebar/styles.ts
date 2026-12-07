@@ -292,15 +292,24 @@ export const DisabledItem = styled.span`
   line-height: 20px;
 `;
 
+// a quiet text link under the role: grey, darkening and underlining on hover
 export const ProfileSignOutButton = styled.button`
-  margin: 8px 0 0 61px;
+  display: block;
+  margin-top: 4px;
   padding: 0;
   border: 0;
   background: transparent;
-  color: ${COLORS.heading};
+  color: ${COLORS.muted};
   font: inherit;
   font-size: 12px;
-  text-decoration: underline;
+  line-height: 20px;
+  text-align: left;
   cursor: pointer;
+  transition: color 0.15s ease;
   ${focusRing}
+
+  &:hover {
+    color: ${COLORS.ink};
+    text-decoration: underline;
+  }
 `;
