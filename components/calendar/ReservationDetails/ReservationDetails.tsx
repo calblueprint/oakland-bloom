@@ -7,7 +7,6 @@ import {
 import { AmenityChip } from "../AmenityChip/AmenityChip";
 import { CalendarIcon } from "../CalendarIcon/CalendarIcon";
 import {
-  DangerOutlineButton,
   DateLine,
   DetailsPanel,
   FieldLabel,
@@ -82,9 +81,9 @@ export function ReservationDetails({
       <PlainCancelButton type="button" onClick={onEdit}>
         Edit Reservation
       </PlainCancelButton>
-      <DangerOutlineButton type="button" onClick={onCancel}>
+      <PlainCancelButton type="button" onClick={onCancel}>
         Cancel Reservation
-      </DangerOutlineButton>
+      </PlainCancelButton>
     </DetailsPanel>
   );
 }

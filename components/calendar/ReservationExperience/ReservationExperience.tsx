@@ -9,7 +9,7 @@ import { editChefReservation } from "@/actions/reservations/createBookingRequest
 import { AMENITIES } from "@/lib/bookingRequest";
 import { AmenityPicker, AmenitySelection } from "../AmenityPicker";
 import { CalendarView } from "../CalendarView/CalendarView";
-import { CancelReservationDialog } from "../CancelReservationDialog";
+import { CancelReservationDialog } from "../CancelReservationDialog/CancelReservationDialog";
 import { ReservationDetails } from "../ReservationDetails/ReservationDetails";
 import { ReservationForm } from "../ReservationForm/ReservationForm";
 import {

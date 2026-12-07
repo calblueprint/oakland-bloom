@@ -29,7 +29,7 @@ import { AmenityChip } from "../AmenityChip/AmenityChip";
 import { AmenityPicker, AmenitySelection } from "../AmenityPicker";
 import { CalendarIcon } from "../CalendarIcon/CalendarIcon";
 import { CalendarView } from "../CalendarView/CalendarView";
-import { CancelReservationDialog } from "../CancelReservationDialog";
+import { CancelReservationDialog } from "../CancelReservationDialog/CancelReservationDialog";
 import {
   Experience,
   Instruction,
