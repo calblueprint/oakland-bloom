@@ -9,7 +9,6 @@ import chartIcon from "@/assets/images/sidebar/chart.svg";
 import chevronIcon from "@/assets/images/sidebar/chevron.svg";
 import homeIcon from "@/assets/images/sidebar/home.svg";
 import leaf from "@/assets/images/sidebar/leaf.png";
-import shieldIcon from "@/assets/images/sidebar/shield.svg";
 import subitemIcon from "@/assets/images/sidebar/subitem.svg";
 import userIcon from "@/assets/images/sidebar/user.svg";
 import {
@@ -52,8 +51,9 @@ type NavItem =
   | { label: string; href: string; icon: Icon }
   | { label: string; icon: Icon; children: { label: string; href: string }[] };
 
-// Figma (admin): node 817-3791. only "/admin" and "/admin/accounts" exist so
-// far; the rest are the routes these pages will live at
+// Figma (admin): node 1378-7713, the reworked menu where admin management
+// moved under Account Management. "/admin/administrators" doesn't exist yet;
+// it's the route that page will live at
 const adminNav: NavItem[] = [
   { label: "Home", href: "/admin", icon: homeIcon },
   {
@@ -74,15 +74,8 @@ const adminNav: NavItem[] = [
     icon: userIcon,
     children: [
       { label: "Pending Accounts", href: "/admin/accounts" },
+      { label: "Administrators", href: "/admin/administrators" },
       { label: "All Users", href: "/admin/users" },
-    ],
-  },
-  {
-    label: "Admin Management",
-    icon: shieldIcon,
-    children: [
-      { label: "Team Members", href: "/admin/team" },
-      { label: "Invite Admins", href: "/admin/invite" },
     ],
   },
 ];
