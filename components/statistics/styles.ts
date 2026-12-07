@@ -40,6 +40,8 @@ export const Page = styled.main`
   flex-direction: column;
   gap: 2rem;
   max-width: 58.3125rem;
+  /* centered in the space beside the sidebar on wide screens */
+  margin: 0 auto;
   padding-top: 1.5rem;
   color: ${COLORS.ink};
 `;

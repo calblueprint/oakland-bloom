@@ -38,6 +38,8 @@ export const Page = styled.main`
   align-items: flex-start;
   gap: 2rem;
   max-width: 60rem;
+  /* centered in the space beside the sidebar on wide screens */
+  margin: 0 auto;
   padding-top: 1rem;
   color: ${COLORS.ink};
 `;
