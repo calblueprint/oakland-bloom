@@ -8,12 +8,11 @@ import { AmenityChip } from "../AmenityChip/AmenityChip";
 import { CalendarIcon } from "../CalendarIcon/CalendarIcon";
 import {
   DateLine,
+  DetailActions,
   DetailsPanel,
   FieldLabel,
   IconButton,
-  PanelActions,
   PanelAmenities,
-  PanelButton,
   PanelHeader,
   StatusBadge,
 } from "../ReservationForm/styles";
@@ -79,14 +78,14 @@ export function ReservationDetails({
       {reservation.additional_contacts.map(email => (
         <p key={email}>{email}</p>
       ))}
-      <PanelActions>
-        <PanelButton type="button" onClick={onEdit}>
+      <DetailActions aria-label="Reservation management">
+        <button type="button" onClick={onEdit}>
           Edit Reservation
-        </PanelButton>
-        <PanelButton type="button" $danger onClick={onCancel}>
+        </button>
+        <button type="button" onClick={onCancel}>
           Cancel Reservation
-        </PanelButton>
-      </PanelActions>
+        </button>
+      </DetailActions>
     </DetailsPanel>
   );
 }

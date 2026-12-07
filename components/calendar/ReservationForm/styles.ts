@@ -290,28 +290,39 @@ export const CancelButton = styled(Button)`
   }
 `;
 
-// Edit and Cancel at the bottom of the details panel. Figma 910-6256: 8px
-// apart, with a little more room above than the panel's 12px gap
-export const PanelActions = styled.div`
-  display: flex;
-  flex-direction: column;
+// Edit and Cancel (plus Approve on the admin calendar) at the bottom of a
+// reservation's details panel, shared so the chef and admin panels match.
+// the last button is Cancel, outlined in coral
+export const DetailActions = styled.div`
+  display: grid;
   gap: 8px;
-  margin-top: 12px;
-`;
+  padding-top: 12px;
+  border-top: 0.5px solid ${COLORS.divider};
 
-export const PanelButton = styled.button<{ $danger?: boolean }>`
-  width: 100%;
-  min-height: 37px;
-  padding: 8px 12px;
-  border-radius: 8px;
-  font-size: 12px;
-  font-weight: 500;
-  line-height: 20px;
-  border: 1px solid
-    ${({ $danger }) => ($danger ? COLORS.accent : COLORS.heading)};
-  background: ${COLORS.white};
-  color: ${({ $danger }) => ($danger ? COLORS.accent : COLORS.ink)};
-  cursor: pointer;
+  button {
+    min-height: 37px;
+    border: 1px solid ${COLORS.heading};
+    border-radius: 8px;
+    background: ${COLORS.white};
+    color: ${COLORS.ink};
+    font-size: 12px;
+  }
+
+  button.approve {
+    border-color: ${COLORS.accent};
+    background: ${COLORS.accent};
+    color: ${COLORS.white};
+    font-weight: 600;
+  }
+
+  button:disabled {
+    opacity: 0.55;
+  }
+
+  button:last-of-type {
+    border-color: ${COLORS.accent};
+    color: ${COLORS.accent};
+  }
 `;
 
 export const ContactAvatar = styled.span`
