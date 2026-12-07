@@ -247,9 +247,10 @@ export default function Sidebar({
             <ProfileText>
               <ProfileName>{name}</ProfileName>
               <ProfileRole>{role}</ProfileRole>
+              {/* sign out sits right under the role, lined up with the name */}
+              {profileAction}
             </ProfileText>
           </Profile>
-          {profileAction}
         </Footer>
       </Aside>
     </>
