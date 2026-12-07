@@ -47,6 +47,7 @@ import {
 import { ReservationForm } from "../ReservationForm/ReservationForm";
 import {
   DateLine,
+  DetailActions,
   IconButton,
   PanelAmenities,
   PanelHeader,
@@ -57,7 +58,6 @@ import { ConflictReview } from "./ConflictReview";
 import {
   AdminDetails,
   ConflictNotice,
-  DetailActions,
   DetailHeading,
   DetailLabel,
   DetailSection,

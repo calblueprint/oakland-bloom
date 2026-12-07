@@ -3,22 +3,21 @@
 import styled from "styled-components";
 import { DETAILS_BREAKPOINT } from "@/components/ReservationDetails/styles";
 import COLORS from "@/styles/colors";
+import { PAGE_MAX_WIDTH } from "@/styles/containers";
 
-// outer container for the admin reservation page
+// outer container for the admin reservation page. AppShell's Content already
+// pads the page, so like the other admin pages this only adds room on top and
+// fills the width beside the sidebar
 export const PageContainer = styled.main`
   display: flex;
   flex-direction: column;
-  align-items: center;
 
   width: 100%;
-  padding: 30px 24px;
+  max-width: ${PAGE_MAX_WIDTH};
+  padding-top: 1rem;
   box-sizing: border-box;
 
   background-color: ${COLORS.white};
-
-  @media (max-width: 600px) {
-    padding: 1rem;
-  }
 `;
 
 // groups the header and reservation section
@@ -28,7 +27,6 @@ export const ListColumn = styled.div`
   gap: 32px;
 
   width: 100%;
-  max-width: 933px;
   min-width: 0;
 `;
 
@@ -117,7 +115,6 @@ export const Layout = styled.div<{ $withDetails: boolean }>`
   align-items: start;
 
   width: 100%;
-  max-width: 933px;
 
   @media (max-width: ${DETAILS_BREAKPOINT}) {
     grid-template-columns: minmax(0, 1fr);

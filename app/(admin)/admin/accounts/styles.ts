@@ -5,6 +5,7 @@ import Link from "next/link";
 import styled, { css } from "styled-components";
 import { SIDEBAR_BREAKPOINT } from "@/components/Sidebar/styles";
 import COLORS from "@/styles/colors";
+import { PAGE_MAX_WIDTH } from "@/styles/containers";
 
 // Figma: list 1043-9925, details panel open 1056-10458
 
@@ -30,14 +31,14 @@ export const VisuallyHidden = styled.span`
   white-space: nowrap;
 `;
 
-// list on the left, details panel on the right. the design's 960px content
-// width is shared: the list narrows when the panel opens. AppShell's Content
-// already pads the page, so this only adds what the design has on top
+// list on the left, details panel on the right, filling the width beside the
+// sidebar: the list narrows when the panel opens. AppShell's Content already
+// pads the page, so this only adds what the design has on top
 export const Page = styled.main`
   display: flex;
   align-items: flex-start;
   gap: 2rem;
-  max-width: 60rem;
+  max-width: ${PAGE_MAX_WIDTH};
   padding-top: 1rem;
   color: ${COLORS.ink};
 `;

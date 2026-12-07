@@ -290,18 +290,39 @@ export const CancelButton = styled(Button)`
   }
 `;
 
-export const PlainCancelButton = styled.button`
-  width: 100%;
-  min-height: 37px;
-  height: auto;
-  margin-top: 8px;
-  padding: 8px 12px;
-  border-radius: 8px;
-  font-size: 12px;
-  line-height: 20px;
-  border: 1px solid ${COLORS.heading};
-  background: ${COLORS.white};
-  color: ${COLORS.ink};
+// Edit and Cancel (plus Approve on the admin calendar) at the bottom of a
+// reservation's details panel, shared so the chef and admin panels match.
+// the last button is Cancel, outlined in coral
+export const DetailActions = styled.div`
+  display: grid;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 0.5px solid ${COLORS.divider};
+
+  button {
+    min-height: 37px;
+    border: 1px solid ${COLORS.heading};
+    border-radius: 8px;
+    background: ${COLORS.white};
+    color: ${COLORS.ink};
+    font-size: 12px;
+  }
+
+  button.approve {
+    border-color: ${COLORS.accent};
+    background: ${COLORS.accent};
+    color: ${COLORS.white};
+    font-weight: 600;
+  }
+
+  button:disabled {
+    opacity: 0.55;
+  }
+
+  button:last-of-type {
+    border-color: ${COLORS.accent};
+    color: ${COLORS.accent};
+  }
 `;
 
 export const ContactAvatar = styled.span`

@@ -48,38 +48,6 @@ export const DetailSection = styled.section`
   border-top: 0.5px solid ${COLORS.divider};
 `;
 
-export const DetailActions = styled.div`
-  display: grid;
-  gap: 8px;
-  padding-top: 12px;
-  border-top: 0.5px solid ${COLORS.divider};
-
-  button {
-    min-height: 37px;
-    border: 1px solid ${COLORS.heading};
-    border-radius: 8px;
-    background: ${COLORS.white};
-    color: ${COLORS.ink};
-    font-size: 12px;
-  }
-
-  button.approve {
-    border-color: ${COLORS.accent};
-    background: ${COLORS.accent};
-    color: ${COLORS.white};
-    font-weight: 600;
-  }
-
-  button:disabled {
-    opacity: 0.55;
-  }
-
-  button:last-of-type {
-    border-color: ${COLORS.accent};
-    color: ${COLORS.accent};
-  }
-`;
-
 export const ConflictNotice = styled.section`
   display: grid;
   gap: 8px;
