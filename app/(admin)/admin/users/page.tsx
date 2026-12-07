@@ -1,8 +1,8 @@
 import { Instrument_Sans } from "next/font/google";
 import { redirect } from "next/navigation";
 import { getAccount } from "@/actions/supabase/queries/account";
+import { listActiveUsers } from "@/actions/supabase/queries/users";
 import { Header, Subtitle, Title } from "../accounts/styles";
-import { mockUsers } from "./mockUsers";
 import { UsersPage } from "./styles";
 import UserList from "./UserList";
 
@@ -18,13 +18,15 @@ export default async function AdminUsersPage() {
     redirect(admin ? admin.homePath : "/login");
   }
 
+  const users = await listActiveUsers();
+
   return (
     <UsersPage className={instrumentSans.className}>
       <Header>
         <Title>All Users</Title>
         <Subtitle>Active chefs and administrators</Subtitle>
       </Header>
-      <UserList users={mockUsers} />
+      <UserList users={users} currentUserId={admin.userId} />
     </UsersPage>
   );
 }

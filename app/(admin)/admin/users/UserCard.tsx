@@ -1,10 +1,15 @@
 import type { ActiveUser } from "@/types/users";
-import Image from "next/image";
-import trash from "@/assets/images/accounts/trash.svg";
 import { CardEmail, CardInfo, CardRestaurant } from "../accounts/styles";
-import { DeleteButton, UserCardContainer, UserName } from "./styles";
+import DeleteUserDialog from "./DeleteUserDialog";
+import { UserCardContainer, UserName } from "./styles";
 
-export default function UserCard({ user }: { user: ActiveUser }) {
+export default function UserCard({
+  user,
+  isCurrentUser,
+}: {
+  user: ActiveUser;
+  isCurrentUser: boolean;
+}) {
   return (
     <UserCardContainer $selected={false}>
       <CardInfo>
@@ -22,12 +27,7 @@ export default function UserCard({ user }: { user: ActiveUser }) {
         )}
       </CardInfo>
 
-      <DeleteButton
-        type="button"
-        aria-label={`Delete account for ${user.name || user.email}`}
-      >
-        <Image src={trash} alt="" width={24} height={24} />
-      </DeleteButton>
+      {!isCurrentUser && <DeleteUserDialog user={user} />}
     </UserCardContainer>
   );
 }
