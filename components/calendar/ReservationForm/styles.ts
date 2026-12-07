@@ -290,18 +290,34 @@ export const CancelButton = styled(Button)`
   }
 `;
 
+// Figma 910:6256: Edit and Cancel Reservation are full-width 37px buttons,
+// 8px apart, 12px medium text
 export const PlainCancelButton = styled.button`
+  display: flex;
+  align-items: center;
+  justify-content: center;
   width: 100%;
   min-height: 37px;
-  height: auto;
   margin-top: 8px;
   padding: 8px 12px;
   border-radius: 8px;
   font-size: 12px;
+  font-weight: 500;
   line-height: 20px;
   border: 1px solid ${COLORS.heading};
   background: ${COLORS.white};
   color: ${COLORS.ink};
+`;
+
+// the destructive one is coral in the design
+export const DangerOutlineButton = styled(PlainCancelButton)`
+  border-color: ${COLORS.accent};
+  color: ${COLORS.accent};
+
+  &:hover {
+    border-color: ${COLORS.accentHover};
+    color: ${COLORS.accentHover};
+  }
 `;
 
 export const ContactAvatar = styled.span`
