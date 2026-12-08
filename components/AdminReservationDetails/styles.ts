@@ -6,6 +6,7 @@ import {
   DenyButton,
 } from "@/components/AdminReservationCard/styles";
 import { Divider, Panel } from "@/components/ReservationDetails/styles";
+import COLORS from "@/styles/colors";
 
 // extends the existing chef-facing details panel
 export const AdminPanel = styled(Panel)`
@@ -37,6 +38,10 @@ export const PanelApproveButton = styled(ApproveButton)`
   font-weight: 500;
   line-height: 20px;
   letter-spacing: normal;
+
+  &:hover {
+    border-color: ${COLORS.badgeApprovedText};
+  }
 `;
 
 // extends the existing deny button for the details panel
@@ -50,4 +55,8 @@ export const PanelDenyButton = styled(DenyButton)`
   font-weight: 500;
   line-height: 20px;
   letter-spacing: normal;
+
+  &:hover {
+    border-color: ${COLORS.badgeDeniedText};
+  }
 `;
