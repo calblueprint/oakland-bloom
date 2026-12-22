@@ -22,6 +22,7 @@ const publicRoutes = [
   "/sign-up",
   "/accept-invite",
   "/forgot-password",
+  "/reset-password",
   "/auth",
   "/api",
   "/error",

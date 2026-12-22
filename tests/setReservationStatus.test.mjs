@@ -10,6 +10,9 @@ const state = {
   calls: [],
   clientCalls: 0,
   paths: [],
+  pending: [],
+  lookups: [],
+  emails: [],
 };
 globalThis.reservationStatusTest = state;
 
@@ -26,6 +29,18 @@ const mocks = {
   }`,
   "next/cache":
     "export function revalidatePath(path) { globalThis.reservationStatusTest.paths.push(path); }",
+  "next/headers":
+    "export async function headers() { return new Headers({ origin: 'https://app.example' }); }",
+  "next/server": "export function after(callback) { callback(); }",
+  "@/lib/email/notifyReservationDecisions": `
+    const state = globalThis.reservationStatusTest;
+    export async function findPendingReservationIds(ids) {
+      state.lookups.push({ ids, before: state.calls.length });
+      return state.pending;
+    }
+    export async function notifyReservationDecisions(ids, origin) {
+      state.emails.push({ ids, origin, after: state.calls.length });
+    }`,
   "../logging": "export default { error: async () => {} };",
 };
 registerHooks({
@@ -54,6 +69,9 @@ test("admin reservation status action", async t => {
     state.calls.length = 0;
     state.clientCalls = 0;
     state.paths.length = 0;
+    state.pending = [reservationId];
+    state.lookups.length = 0;
+    state.emails.length = 0;
   });
 
   await t.test(
@@ -79,6 +97,7 @@ test("admin reservation status action", async t => {
       }
       assert.equal(state.clientCalls, 0);
       assert.deepEqual(state.calls, []);
+      assert.deepEqual(state.lookups, []);
       assert.deepEqual(state.paths, []);
     },
   );
@@ -129,6 +148,26 @@ test("admin reservation status action", async t => {
         assert.match(result.error, message);
       }
       assert.deepEqual(state.paths, []);
+      assert.deepEqual(state.emails, []);
     },
   );
+
+  await t.test("emails the chef once the decision is saved", async () => {
+    for (const decision of ["approved", "denied"]) {
+      state.calls.length = 0;
+      state.lookups.length = 0;
+      state.emails.length = 0;
+      assert.deepEqual(await setReservationStatus(reservationId, decision), {});
+      assert.deepEqual(state.lookups, [{ ids: [reservationId], before: 0 }]);
+      assert.deepEqual(state.emails, [
+        { ids: [reservationId], origin: "https://app.example", after: 1 },
+      ]);
+    }
+  });
+
+  await t.test("a repeated decision doesn't email again", async () => {
+    state.pending = [];
+    assert.deepEqual(await setReservationStatus(reservationId, "approved"), {});
+    assert.deepEqual(state.emails, []);
+  });
 });

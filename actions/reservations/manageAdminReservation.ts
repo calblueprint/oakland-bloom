@@ -3,9 +3,16 @@
 import type { BookingResult } from "@/lib/bookingRequest";
 import type { AdminCalendarReservation } from "@/types/reservations";
 import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
+import { after } from "next/server";
 import { getAccount } from "@/actions/supabase/queries/account";
 import { validateBookingRequest } from "@/lib/bookingRequest";
+import {
+  findPendingReservationIds,
+  notifyReservationDecisions,
+} from "@/lib/email/notifyReservationDecisions";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
+import { parseUuid } from "@/lib/uuid";
 
 export async function manageAdminReservation(
   booking: AdminCalendarReservation,
@@ -58,6 +65,19 @@ export async function manageAdminReservation(
       return { error: "Choose a reservation action." };
     }
 
+    // only these two decide a request. a kept booking may already be approved,
+    // so its chef isn't emailed again
+    const decided =
+      operation.type === "approve"
+        ? [booking.id]
+        : operation.type === "resolve"
+          ? [booking.id, ...operation.decline]
+          : [];
+    const origin = (await headers()).get("origin");
+    const toNotify = await findPendingReservationIds(
+      decided.map(parseUuid).filter(id => id !== null),
+    );
+
     const supabase = await getSupabaseServerClient();
     const { data, error } = await supabase.rpc("write_admin_reservation", {
       p_id: booking.id,
@@ -97,6 +117,11 @@ export async function manageAdminReservation(
             error: "The reservation could not be changed. Please try again.",
           };
       }
+    }
+
+    // after the response, so a slow email doesn't hold up the calendar
+    if (toNotify.length > 0) {
+      after(() => notifyReservationDecisions(toNotify, origin));
     }
 
     revalidateReservationViews();
