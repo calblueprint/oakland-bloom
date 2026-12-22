@@ -20,6 +20,7 @@ function redirectWithSession(url: URL, supabaseResponse: NextResponse) {
 const publicRoutes = [
   "/login",
   "/sign-up",
+  "/accept-invite",
   "/forgot-password",
   "/auth",
   "/api",
