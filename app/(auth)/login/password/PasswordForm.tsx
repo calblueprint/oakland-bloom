@@ -56,7 +56,11 @@ export default function PasswordForm({ email }: { email: string }) {
         <>
           <TextLink href="/login">Use a different email</TextLink>
           <Image src={dot} alt="" />
-          <TextLink href="/forgot-password">Reset password</TextLink>
+          <TextLink
+            href={`/forgot-password?email=${encodeURIComponent(email)}`}
+          >
+            Reset password
+          </TextLink>
         </>
       }
     >

@@ -1,7 +1,13 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
+import { after } from "next/server";
 import { getAccount } from "@/actions/supabase/queries/account";
+import {
+  findPendingReservationIds,
+  notifyReservationDecisions,
+} from "@/lib/email/notifyReservationDecisions";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
 import { parseUuid } from "@/lib/uuid";
 import Logger from "../logging";
@@ -29,6 +35,9 @@ export async function setReservationStatus(
       return { error: "Choose approve or deny." };
     }
 
+    const origin = (await headers()).get("origin");
+    // read first: afterwards a repeated decision looks the same as a new one
+    const toNotify = await findPendingReservationIds([id]);
     const supabase = await getSupabaseServerClient();
     const { error } = await supabase.rpc("set_admin_reservation_status", {
       p_id: id,
@@ -62,6 +71,11 @@ export async function setReservationStatus(
         `Error setting reservation status: ${error.message} (${error.code})`,
       );
       return { error: "Couldn't save this decision. Please try again." };
+    }
+
+    // after the response, so a slow email doesn't hold up the page
+    if (toNotify.length > 0) {
+      after(() => notifyReservationDecisions(toNotify, origin));
     }
 
     revalidatePath("/admin/reservations");
